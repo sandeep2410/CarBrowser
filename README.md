@@ -1,6 +1,14 @@
 # Android Auto Browser
 
+[![Download APK](https://img.shields.io/badge/Download_APK-v1.0.0-10B981?style=for-the-badge&logo=android&logoColor=white)](https://github.com/sandeep2410/AndroidAutoBrowser/releases/latest)
+[![License](https://img.shields.io/badge/License-GPLv3-blue.svg?style=for-the-badge)](LICENSE)
+
 An **ad-free, zero-telemetry, encrypted-storage Android Auto WebView browser** inspired by [kododake/AABrowser](https://github.com/kododake/AABrowser) (GPL-3.0), built from scratch with built-in ad blocking, tracker protection, URL parameter stripping, Android Keystore AES-256-GCM encryption, and a car-optimized Material 3 interface.
+
+## Download APK
+
+- **Latest Release:** [AndroidAutoBrowser-1.0.0.apk](https://github.com/sandeep2410/AndroidAutoBrowser/releases/download/v1.0.0/AndroidAutoBrowser-1.0.0.apk) (or browse all versions on [GitHub Releases](https://github.com/sandeep2410/AndroidAutoBrowser/releases))
+- **CI Builds:** Every push to `main` also uploads an APK artifact under [GitHub Actions](https://github.com/sandeep2410/AndroidAutoBrowser/actions)
 
 > **Safety Notice — Parked & Passenger Use Only**
 > Never watch videos or browse the web while driving. This app is built strictly for **stationary/parked stops and passengers**. It intentionally does **not** set `distractionOptimized="true"`, does **not** register `geo:` or Maps link handlers, and contains **no** bypasses for Android Auto's host-enforced driving restrictions.
