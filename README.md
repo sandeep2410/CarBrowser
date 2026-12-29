@@ -1,13 +1,13 @@
 # Car Browser
 
-[![Download APK](https://img.shields.io/badge/Download_APK-v1.1.0-10B981?style=for-the-badge&logo=android&logoColor=white)](https://github.com/sandeep2410/CarBrowser/releases/latest)
+[![Download APK](https://img.shields.io/badge/Download_APK-v1.2.0-10B981?style=for-the-badge&logo=android&logoColor=white)](https://github.com/sandeep2410/CarBrowser/releases/latest)
 [![License](https://img.shields.io/badge/License-GPLv3-blue.svg?style=for-the-badge)](LICENSE)
 
-An **independent, ad-free, zero-telemetry WebView browser for car head units** inspired by [kododake/AABrowser](https://github.com/kododake/AABrowser) (GPL-3.0), built from scratch with built-in ad blocking, tracker protection, URL parameter stripping, Android Keystore AES-256-GCM encryption, and a true-black AMOLED Material 3 interface.
+An **independent, ad-free, zero-telemetry WebView browser for car head units** inspired by [kododake/AABrowser](https://github.com/kododake/AABrowser) (GPL-3.0), built from scratch with built-in ad blocking, tracker protection, URL parameter stripping, Android Keystore AES-256-GCM encryption, and a responsive pure-black AMOLED Precision Cockpit interface.
 
 ## Download APK
 
-- **Latest Release:** [CarBrowser-1.1.0.apk](https://github.com/sandeep2410/CarBrowser/releases/download/v1.1.0/CarBrowser-1.1.0.apk) (or browse all versions on [GitHub Releases](https://github.com/sandeep2410/CarBrowser/releases))
+- **Latest Release:** [CarBrowser-1.2.0.apk](https://github.com/sandeep2410/CarBrowser/releases/download/v1.2.0/CarBrowser-1.2.0.apk) (or browse all versions on [GitHub Releases](https://github.com/sandeep2410/CarBrowser/releases))
 - **CI Builds:** Every push to `main` also uploads an APK artifact under [GitHub Actions](https://github.com/sandeep2410/CarBrowser/actions)
 
 > **Safety Notice — Parked & Passenger Use Only**
@@ -55,7 +55,7 @@ No browser or client app can guarantee it is 100% unhackable (especially on a ro
 
 - **Built-in Ad & Tracker Blocker** (`AdBlockEngine`): bundled domain/subdomain blocklist (ads, VAST/VPAID video ad networks, analytics, popunders, cryptominers), URL pattern rules, Strict Mode, cosmetic CSS hiding, popup guard, video ad-skipper helper, tracking query parameter stripper, per-site allowlist, custom domain rules, and live per-tab/lifetime blocked counters.
 - **In-App Update Checker & Auto-Check (`update/`):** Automatically checks GitHub Releases once every 24 hours (toggleable in Settings) plus a manual **Check for Updates** button and release-notes dialog. Only trusts HTTPS download URLs strictly under `https://github.com/sandeep2410/CarBrowser/releases/` and lets Android prompt you before installing (no silent background installs).
-- **Car-First AMOLED Material 3 UI**: **AMOLED True Black (`#000000`)** default theme (plus Car Dark and Daylight), mirroring the reference layout with a floating 56dp rounded-square Menu FAB + live blocked-ads badge, edge-to-edge WebView, bottom-sheet menu (Back/Forward/Reload, 2×3 quick actions grid, Desktop Mode & Hide Controls switch cards), 2-column landscape Start Page cards, and Page Text Scale slider (75%–140%).
+- **Original Precision Cockpit AMOLED UI (`ui/`):** Pure **`#000000` AMOLED** black with crisp **`#FFFFFF`** text and brushed obsidian-glass beveled cards. Includes a **WCAG 2.1 `AdaptiveContrast` engine** that automatically switches foreground fonts between white and deep ink based on background luminance, a **dual-mode responsive shell** (EV-style left vertical instrument rail on wide car head units / tablets, floating bottom glass command dock on phones), **1–4 column adaptive Quick Launch grid**, live digital clock, pulsing Shield & AES-256 telemetry pills, and Page Text Scale slider (75%–140%).
 - **Multi-Tab Browsing, Bookmarks & History**: isolated per-tab `WebView` instances, close & restore last closed tab, pinned start-page shortcuts, and `ShareBookmarkActivity` to send links from your phone into bookmarks.
 - **Media & DRM Compatibility**: HTML5 fullscreen video overlay and optional **Widevine L3** robustness fallback (`SW_SECURE_DECODE`) for DRM playback while parked.
 
@@ -78,12 +78,12 @@ Head-unit projection platforms do not allow general web browsers directly. On An
 Requirements: JDK 17+, Android SDK 35, Gradle 8.8+.
 
 ```bash
-gradle testDebugUnitTest   # Run JVM unit tests (ad-blocker, crypto, updater, URL formatter, param stripper)
+gradle testDebugUnitTest   # Run JVM unit tests (ad-blocker, crypto, updater, contrast, URL formatter)
 gradle assembleRelease     # Build R8-shrunk release APK
 gradle lintDebug           # Run Android Lint checks
 ```
 
-APK output: `app/build/outputs/apk/release/app-release.apk` (~2.1 MB, R8-shrunk; published in CI/Releases as `CarBrowser-1.1.0.apk`).
+APK output: `app/build/outputs/apk/release/app-release.apk` (~2.1 MB, R8-shrunk; published in CI/Releases as `CarBrowser-1.2.0.apk`).
 
 ## Project Structure
 
@@ -117,11 +117,15 @@ app/src/main/java/com/carbrowser/app/
 │   └── WebViewFactory.kt        # Hardened WebView factory
 └── ui/
     ├── AppIcons.kt              # Lightweight inline vector icons (replaces material-icons-extended)
-    ├── BrowserScreen.kt         # Edge-to-edge WebView + floating Menu FAB
-    ├── MenuSheet.kt             # Reference-style bottom-sheet menu & quick controls
-    ├── StartPage.kt             # 2-column landscape AMOLED quick links & search bar
+    ├── CockpitComponents.kt     # Beveled glass cards, live clock, telemetry pills, tactile dock buttons
+    ├── ResponsiveLayout.kt      # Adaptive breakpoint helper (phones, foldables, tablets, ultrawide)
+    ├── BrowserScreen.kt         # Dual-mode EV side rail & floating bottom glass command dock
+    ├── MenuSheet.kt             # Precision Cockpit Control Deck sheet
+    ├── StartPage.kt             # Responsive 1–4 col AMOLED Quick Launch dashboard
     ├── Sheets.kt                # Address bar, Tabs, Bookmarks/History, Ad-Block, Settings & Update dialog
-    └── theme/Theme.kt           # AMOLED True Black, Car Dark, Daylight Material 3 themes
+    └── theme/
+        ├── AdaptiveContrast.kt  # WCAG 2.1 luminance & auto black/white font selector
+        └── Theme.kt             # Pure #000000 AMOLED, Car Dark, Daylight Material 3 themes
 ```
 
 ## Disclaimers & Trademarks

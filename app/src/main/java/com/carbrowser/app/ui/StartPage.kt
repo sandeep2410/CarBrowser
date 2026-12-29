@@ -1,8 +1,7 @@
 package com.carbrowser.app.ui
 
-import android.content.res.Configuration
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -36,25 +35,29 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.carbrowser.app.BuildConfig
 import com.carbrowser.app.adblock.AdBlockStats
 import com.carbrowser.app.data.UrlFormatter
 import com.carbrowser.app.model.Bookmark
 import com.carbrowser.app.model.SearchEngine
+import com.carbrowser.app.ui.theme.adaptiveMutedColor
+import com.carbrowser.app.ui.theme.adaptiveOnColor
+import com.carbrowser.app.ui.theme.isDarkSurface
 
 /**
- * Reference-style Start Page (inspired by kododake/AABrowser) on a true-black AMOLED canvas:
- * - Header + Ad-Free Shield badge
- * - Search / URL bar
- * - 2-column quick-link cards in landscape (car head unit), stacked rows in portrait
- * - Action row pills (Bookmarks, Tabs, Shield, Settings)
+ * Original Precision Cockpit Home Dashboard:
+ * - Pure #000000 AMOLED canvas with brushed obsidian-glass beveled cards
+ * - Real-time digital clock + live Shield & AES-256 telemetry pills
+ * - Auto-contrast foregrounds computed via WCAG 2.1 AdaptiveContrast
+ * - Responsive 1 / 2 / 3 / 4 column grid adapting seamlessly to any phone, tablet, or head unit
  */
 @Composable
 fun StartPage(
@@ -62,6 +65,7 @@ fun StartPage(
     adBlockStats: AdBlockStats,
     searchEngine: SearchEngine,
     tabCount: Int,
+    profile: ResponsiveProfile,
     onNavigate: (String) -> Unit,
     onOpenShield: () -> Unit,
     onOpenBookmarks: () -> Unit,
@@ -71,114 +75,122 @@ fun StartPage(
 ) {
     var query by remember { mutableStateOf("") }
     val scrollState = rememberScrollState()
-    val configuration = LocalConfiguration.current
-    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val bg = MaterialTheme.colorScheme.background
+    val onBg = adaptiveOnColor(bg)
+    val mutedOnBg = adaptiveMutedColor(bg)
+    val dark = isDarkSurface(bg)
 
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
+            .background(bg),
         contentAlignment = Alignment.TopCenter
     ) {
+        // Subtle ambient top horizon glow on AMOLED black for ultra-realistic cockpit depth
+        if (dark) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(220.dp)
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.08f),
+                                Color.Transparent
+                            )
+                        )
+                    )
+            )
+        }
+
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .widthIn(max = 860.dp)
+                .widthIn(max = profile.maxContentWidth)
                 .verticalScroll(scrollState)
-                .padding(horizontal = 20.dp, vertical = 22.dp),
+                .padding(horizontal = profile.horizontalPadding, vertical = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Centered reference-style header
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+            // Cockpit Instrument Header
+            GlassBevelBox(
+                cornerRadius = 24.dp,
+                accentGlow = if (adBlockStats.isEnabled) MaterialTheme.colorScheme.primary else null,
+                modifier = Modifier.fillMaxWidth()
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
+                if (profile.sizeClass == DeviceSizeClass.COMPACT && !profile.isLandscape) {
+                    Column(
                         modifier = Modifier
-                            .size(46.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(MaterialTheme.colorScheme.primaryContainer),
-                        contentAlignment = Alignment.Center
+                            .fillMaxWidth()
+                            .padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Icon(
-                            imageVector = AppIcons.Shield,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(26.dp)
-                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            BrandIdentity()
+                            LiveCockpitClock()
+                        }
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            TelemetryPill(
+                                label = if (adBlockStats.isEnabled) "${adBlockStats.totalBlocked} blocked" else "Shield off",
+                                active = adBlockStats.isEnabled,
+                                icon = AppIcons.Shield,
+                                onClick = onOpenShield
+                            )
+                            TelemetryPill(
+                                label = "AES-256",
+                                active = true,
+                                icon = AppIcons.Lock
+                            )
+                        }
                     }
-                    Spacer(Modifier.width(12.dp))
-                    Column {
-                        Text(
-                            text = "Car Browser",
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onBackground
-                        )
-                        Text(
-                            text = "AMOLED Dark • Ad-Free • AES-256 Encrypted",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-
-                // Live ad-block status pill
-                Surface(
-                    shape = RoundedCornerShape(50),
-                    color = if (adBlockStats.isEnabled) {
-                        MaterialTheme.colorScheme.primaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.surfaceVariant
-                    },
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                    modifier = Modifier.clickable(onClick = onOpenShield)
-                ) {
+                } else {
                     Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 22.dp, vertical = 18.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(
-                            imageVector = AppIcons.Shield,
-                            contentDescription = "Ad Blocker",
-                            tint = if (adBlockStats.isEnabled) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        Text(
-                            text = if (adBlockStats.isEnabled) {
-                                "${adBlockStats.totalBlocked} blocked"
-                            } else {
-                                "Paused"
-                            },
-                            style = MaterialTheme.typography.labelLarge,
-                            color = if (adBlockStats.isEnabled) {
-                                MaterialTheme.colorScheme.onPrimaryContainer
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            }
-                        )
+                        BrandIdentity()
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            TelemetryPill(
+                                label = if (adBlockStats.isEnabled) "${adBlockStats.totalBlocked} blocked" else "Shield off",
+                                active = adBlockStats.isEnabled,
+                                icon = AppIcons.Shield,
+                                onClick = onOpenShield
+                            )
+                            TelemetryPill(
+                                label = "AES-256",
+                                active = true,
+                                icon = AppIcons.Lock
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            LiveCockpitClock()
+                        }
                     }
                 }
             }
 
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(16.dp))
 
-            // Prominent omnibox search bar (reference style)
+            // Illuminated Command Omnibox
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
                 modifier = Modifier.fillMaxWidth(),
                 placeholder = {
                     Text(
-                        text = "Search with ${searchEngine.label} or enter URL…",
-                        fontSize = 16.sp,
+                        text = "Search ${searchEngine.label} or enter HTTPS address…",
+                        fontSize = 15.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -188,14 +200,15 @@ fun StartPage(
                         imageVector = AppIcons.Search,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(22.dp)
+                        modifier = Modifier.size(21.dp)
                     )
                 },
                 trailingIcon = {
                     if (query.isNotBlank()) {
+                        val btnBg = MaterialTheme.colorScheme.primary
                         Surface(
                             shape = RoundedCornerShape(12.dp),
-                            color = MaterialTheme.colorScheme.primary,
+                            color = btnBg,
                             modifier = Modifier
                                 .padding(end = 6.dp)
                                 .clickable {
@@ -205,9 +218,11 @@ fun StartPage(
                                 }
                         ) {
                             Text(
-                                text = "Go",
-                                color = MaterialTheme.colorScheme.onPrimary,
-                                fontWeight = FontWeight.Bold,
+                                text = "GO",
+                                color = adaptiveOnColor(btnBg),
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                letterSpacing = 0.8.sp,
                                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                             )
                         }
@@ -218,6 +233,8 @@ fun StartPage(
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
                     unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                    focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                    unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
                     focusedBorderColor = MaterialTheme.colorScheme.primary,
                     unfocusedBorderColor = MaterialTheme.colorScheme.outline
                 ),
@@ -233,144 +250,152 @@ fun StartPage(
                 )
             )
 
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(18.dp))
 
-            // Quick Links section header
+            // Section header
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 4.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                    .padding(horizontal = 4.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Quick Links",
-                    style = MaterialTheme.typography.titleMedium,
+                    text = "QUICK LAUNCH",
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
+                    letterSpacing = 1.6.sp,
+                    color = mutedOnBg
                 )
                 Text(
-                    text = "${adBlockStats.hostRuleCount + adBlockStats.customRuleCount} rules active",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    text = "${adBlockStats.hostRuleCount + adBlockStats.customRuleCount} FILTER RULES",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = 1.0.sp,
+                    color = mutedOnBg
                 )
             }
 
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(10.dp))
 
-            // Matches reference StartPageQuickLinks: 2-column rows in landscape, stacked in portrait
-            if (isLandscape) {
-                val rows = pinnedBookmarks.chunked(2)
-                rows.forEachIndexed { rowIndex, rowItems ->
-                    if (rowIndex > 0) Spacer(Modifier.height(10.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        rowItems.forEach { bm ->
-                            StartPageSlotCard(
-                                bookmark = bm,
-                                onClick = { onNavigate(bm.url) },
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                        if (rowItems.size == 1) {
-                            Spacer(Modifier.weight(1f))
-                        }
+            // Adaptive 1 / 2 / 3 / 4 column cockpit card grid
+            val cols = profile.quickLinkColumns
+            val rows = pinnedBookmarks.chunked(cols)
+            rows.forEachIndexed { rowIdx, rowItems ->
+                if (rowIdx > 0) Spacer(Modifier.height(12.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    rowItems.forEach { bm ->
+                        CockpitLaunchTile(
+                            bookmark = bm,
+                            onClick = { onNavigate(bm.url) },
+                            modifier = Modifier.weight(1f)
+                        )
                     }
-                }
-            } else {
-                pinnedBookmarks.forEachIndexed { index, bm ->
-                    if (index > 0) Spacer(Modifier.height(10.dp))
-                    StartPageSlotCard(
-                        bookmark = bm,
-                        onClick = { onNavigate(bm.url) },
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                    repeat(cols - rowItems.size) {
+                        Spacer(Modifier.weight(1f))
+                    }
                 }
             }
 
             Spacer(Modifier.height(18.dp))
 
-            // Reference-style Start Page Action Row
+            // Tactile Bottom Console Shortcut Row
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                StartPageActionChip(
-                    icon = AppIcons.Bookmarks,
-                    label = "Bookmarks",
-                    onClick = onOpenBookmarks,
-                    modifier = Modifier.weight(1f)
-                )
-                StartPageActionChip(
-                    icon = AppIcons.Tab,
-                    label = "Tabs ($tabCount)",
-                    onClick = onOpenTabs,
-                    modifier = Modifier.weight(1f)
-                )
-                StartPageActionChip(
-                    icon = AppIcons.Shield,
-                    label = "Shield",
-                    onClick = onOpenShield,
-                    modifier = Modifier.weight(1f)
-                )
-                StartPageActionChip(
-                    icon = AppIcons.Tune,
-                    label = "Settings",
-                    onClick = onOpenSettings,
-                    modifier = Modifier.weight(1f)
-                )
+                CockpitConsoleButton(AppIcons.Bookmarks, "Bookmarks", onOpenBookmarks, Modifier.weight(1f))
+                CockpitConsoleButton(AppIcons.Tab, "Tabs ($tabCount)", onOpenTabs, Modifier.weight(1f))
+                CockpitConsoleButton(AppIcons.Shield, "Shield", onOpenShield, Modifier.weight(1f))
+                CockpitConsoleButton(AppIcons.Tune, "Settings", onOpenSettings, Modifier.weight(1f))
             }
 
             Spacer(Modifier.height(20.dp))
 
-            // Subtle parked-use reminder & author credit
+            // Discreet footer leaving space for mobile floating dock
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.padding(bottom = 64.dp)
+                modifier = Modifier.padding(bottom = if (profile.useSideRail) 16.dp else 88.dp)
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center
-                ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         imageVector = AppIcons.Car,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(16.dp)
+                        tint = mutedOnBg,
+                        modifier = Modifier.size(15.dp)
                     )
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        text = "For parked stops and passengers only.",
+                        text = "Parked stops & passengers only • Car Browser v${BuildConfig.VERSION_NAME}",
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = onBg.copy(alpha = 0.65f)
                     )
                 }
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = "Car Browser • v${com.carbrowser.app.BuildConfig.VERSION_NAME}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
-                )
             }
         }
     }
 }
 
 @Composable
-private fun StartPageSlotCard(
+private fun BrandIdentity() {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        val badgeBg = MaterialTheme.colorScheme.primary
+        Box(
+            modifier = Modifier
+                .size(44.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(
+                    Brush.linearGradient(
+                        listOf(badgeBg, badgeBg.copy(alpha = 0.72f))
+                    )
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = AppIcons.Shield,
+                contentDescription = null,
+                tint = adaptiveOnColor(badgeBg),
+                modifier = Modifier.size(24.dp)
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        Column {
+            Text(
+                text = "CAR BROWSER",
+                fontSize = 18.sp,
+                fontWeight = FontWeight.ExtraBold,
+                letterSpacing = 1.4.sp,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = "Precision Ad-Free Console",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@Composable
+private fun CockpitLaunchTile(
     bookmark: Bookmark,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val accent = Color(bookmark.accentColorHex)
-    Surface(
+    val medallionText = adaptiveOnColor(accent)
+    val cardSurface = MaterialTheme.colorScheme.surface
+    val titleColor = adaptiveOnColor(cardSurface)
+    val subtitleColor = adaptiveMutedColor(cardSurface)
+
+    GlassBevelBox(
+        cornerRadius = 20.dp,
+        accentGlow = accent,
         onClick = onClick,
-        shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-        modifier = modifier.height(68.dp)
+        modifier = modifier.height(84.dp)
     ) {
         Row(
             modifier = Modifier
@@ -378,34 +403,36 @@ private fun StartPageSlotCard(
                 .padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            // High-contrast medallion: letter automatically flips white/dark based on accent luminance
             Box(
                 modifier = Modifier
-                    .size(40.dp)
+                    .size(44.dp)
                     .clip(CircleShape)
-                    .background(accent.copy(alpha = 0.2f)),
+                    .background(accent)
+                    .border(1.5.dp, Color.White.copy(alpha = 0.25f), CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = bookmark.title.take(1).uppercase(),
-                    color = accent,
+                    color = medallionText,
                     fontWeight = FontWeight.ExtraBold,
-                    fontSize = 18.sp
+                    fontSize = 19.sp
                 )
             }
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = bookmark.title,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = titleColor
                 )
                 Text(
                     text = UrlFormatter.displayHost(bookmark.url),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 12.sp,
+                    color = subtitleColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -413,26 +440,24 @@ private fun StartPageSlotCard(
             Icon(
                 imageVector = AppIcons.ChevronRight,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp)
+                tint = subtitleColor,
+                modifier = Modifier.size(18.dp)
             )
         }
     }
 }
 
 @Composable
-private fun StartPageActionChip(
+private fun CockpitConsoleButton(
     icon: ImageVector,
     label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Surface(
+    GlassBevelBox(
+        cornerRadius = 16.dp,
         onClick = onClick,
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-        modifier = modifier.height(54.dp)
+        modifier = modifier.height(58.dp)
     ) {
         Column(
             modifier = Modifier.fillMaxSize(),
@@ -445,10 +470,11 @@ private fun StartPageActionChip(
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(20.dp)
             )
-            Spacer(Modifier.height(2.dp))
+            Spacer(Modifier.height(3.dp))
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelSmall,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 color = MaterialTheme.colorScheme.onSurface

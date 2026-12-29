@@ -121,6 +121,10 @@ class MainActivity : ComponentActivity() {
                     searchEngine = searchEngine,
                     pinnedBookmarks = bookmarks.filter { it.pinnedToStartPage },
                     onNavigate = ::navigateActiveTab,
+                    onBack = ::handleNavigateBack,
+                    onForward = ::handleNavigateForward,
+                    onReload = { webViews[activeTabId]?.reload() },
+                    onHome = ::goHome,
                     onOpenMenu = {
                         refreshAdBlockStats()
                         activeSheet = ActiveSheet.MENU
