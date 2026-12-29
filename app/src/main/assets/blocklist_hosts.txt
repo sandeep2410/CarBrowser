@@ -1,4 +1,4 @@
-# Android Auto Browser — Built-in Ad, Tracker, Popup & Analytics Host Blocklist
+# Car Browser — Built-in Ad, Tracker, Popup & Analytics Host Blocklist
 # Format: one domain per line (subdomains are automatically matched).
 # Lines starting with # are comments.
 

@@ -139,7 +139,7 @@ fun BrowserMenuSheet(
                     )
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        text = if (activeTab.isStartPage) "Android Auto Browser" else activeTab.title.ifBlank { "Loading…" },
+                        text = if (activeTab.isStartPage) "Car Browser" else activeTab.title.ifBlank { "Loading…" },
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
@@ -319,6 +319,12 @@ fun BrowserMenuSheet(
                 subtitle = "Immersive edge-to-edge car view",
                 checked = isFullscreenUi,
                 onCheckedChange = { onToggleFullscreenUi(); onDismiss() }
+            )
+            Spacer(Modifier.height(12.dp))
+            Text(
+                text = "Car Browser v1.0.0",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f)
             )
         }
     }

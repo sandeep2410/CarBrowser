@@ -20,5 +20,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "AndroidAutoBrowser"
+rootProject.name = "CarBrowser"
 include(":app")
