@@ -4,16 +4,9 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
-    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
-    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="androidx.car.app.ACCESS_SURFACE" />
     <uses-permission android:name="androidx.car.app.MAP_TEMPLATES" />
-
-    <!-- Optional hardware features so the app installs on phones, tablets, and head units -->
-    <uses-feature android:name="android.hardware.location.gps" android:required="false" />
-    <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
     <!-- Allows opening verified GitHub release download links in the user's system browser -->
     <queries>
@@ -26,8 +19,9 @@
 
     <!--
         Intentional lint suppression: automotive_app_desc.xml uses name="media" only for
-        Android Auto sideload activity visibility (same approach as kododake/AABrowser).
-        Adding a MediaBrowserService would force Android Auto's template UI instead of the browser.
+        sideloaded head-unit activity visibility (same approach as kododake/AABrowser).
+        Adding a MediaBrowserService would force the template UI instead of the browser.
+        Note: For a Google Play Store build, remove CAR_LAUNCHER/NAVIGATION/APP_MAPS and automotive_app_desc.
     -->
     <application
         android:name=".CarBrowserApp"
@@ -45,7 +39,7 @@
 
         <meta-data
             android:name="android.max_aspect"
-            android:value="4.0" />
+            android:value="10.0" />
         <meta-data
             android:name="androidx.car.app.minCarApiLevel"
             android:value="7" />
@@ -62,13 +56,9 @@
             android:theme="@style/Theme.CarBrowser">
 
             <!--
-                Android Auto parked-use launcher visibility.
-                Note: On Android 15+ sideloaded apps with Developer Mode "Unknown Sources",
-                Android Auto checks CAR_LAUNCHER, automotive_app_desc.xml, and these launcher
-                categories solely to display the activity on the head unit screen.
-                We intentionally do NOT set distractionOptimized="true", do NOT register geo:/maps
-                link handlers, and do NOT attempt to bypass Android Auto's host-enforced
-                driving restrictions.
+                Parked-use head-unit launcher visibility (sideload builds with Unknown Sources enabled).
+                Intentionally does NOT set distractionOptimized="true", does NOT handle geo:/maps links,
+                and does NOT attempt to bypass host-enforced driving restrictions.
             -->
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -79,13 +69,13 @@
                 <category android:name="android.intent.category.APP_MAPS" />
             </intent-filter>
 
-            <!-- Standard HTTP/HTTPS browser links only (no Maps/geo intent hijacking) -->
+            <!-- HTTPS browser links only (cleartext HTTP is disallowed by network security policy) -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="http" />
                 <data android:scheme="https" />
+                <data android:scheme="http" />
             </intent-filter>
 
             <layout
@@ -97,10 +87,10 @@
 
             <meta-data
                 android:name="android.max_aspect"
-                android:value="5.0" />
+                android:value="10.0" />
         </activity>
 
-        <!-- Share a link from any phone app straight into AA Free Browser bookmarks -->
+        <!-- Share a link from any phone app straight into Car Browser bookmarks -->
         <activity
             android:name=".ShareBookmarkActivity"
             android:excludeFromRecents="true"

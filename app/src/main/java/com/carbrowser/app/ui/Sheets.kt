@@ -22,6 +22,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -43,7 +44,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -73,7 +74,7 @@ fun AddressBarSheet(
     onToggleBookmark: () -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var input by remember(currentUrl) { mutableStateOf(currentUrl) }
+    var input by rememberSaveable(currentUrl) { mutableStateOf(currentUrl) }
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(
@@ -262,7 +263,7 @@ fun BookmarksAndHistorySheet(
     onDismiss: () -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var tabIndex by remember { mutableIntStateOf(0) }
+    var tabIndex by rememberSaveable { mutableIntStateOf(0) }
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(
@@ -290,10 +291,20 @@ fun BookmarksAndHistorySheet(
                     }
                     Spacer(Modifier.height(10.dp))
                 }
-                LazyColumn(
-                    modifier = Modifier.heightIn(max = 360.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
+                if (bookmarks.isEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 32.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("No bookmarks saved yet", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.heightIn(max = 360.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
                     items(bookmarks, key = { it.id }) { bm ->
                         Surface(
                             shape = RoundedCornerShape(14.dp),
@@ -329,6 +340,7 @@ fun BookmarksAndHistorySheet(
                             }
                         }
                     }
+                }
                 }
             } else {
                 Row(
@@ -413,7 +425,7 @@ fun AdBlockSheet(
     onDismiss: () -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var ruleInput by remember { mutableStateOf("") }
+    var ruleInput by rememberSaveable { mutableStateOf("") }
     val currentHost = AdBlockEngine.safeExtractHost(currentUrl)
     val siteAllowlisted = stats.isHostAllowlisted(currentHost)
 
@@ -620,31 +632,43 @@ fun AdBlockSheet(
 @Composable
 fun SettingsSheet(
     theme: BrowserTheme,
+    useDynamicColor: Boolean,
+    secureScreenEnabled: Boolean,
     searchEngine: SearchEngine,
     uiScalePercent: Int,
     defaultDesktopMode: Boolean,
     drmL3Enabled: Boolean,
     blockThirdPartyCookies: Boolean,
+    forceHighQualityVideo: Boolean,
+    widescreenFillVideo: Boolean,
     autoCheckUpdates: Boolean,
     isCheckingUpdates: Boolean,
     updateStatusMessage: String?,
     onThemeChange: (BrowserTheme) -> Unit,
+    onDynamicColorChange: (Boolean) -> Unit,
+    onSecureScreenChange: (Boolean) -> Unit,
     onSearchEngineChange: (SearchEngine) -> Unit,
     onUiScaleChange: (Int) -> Unit,
     onDefaultDesktopModeChange: (Boolean) -> Unit,
     onDrmL3Change: (Boolean) -> Unit,
     onBlockThirdPartyCookiesChange: (Boolean) -> Unit,
+    onForceHighQualityChange: (Boolean) -> Unit,
+    onWidescreenFillChange: (Boolean) -> Unit,
     onAutoCheckUpdatesChange: (Boolean) -> Unit,
     onCheckForUpdates: () -> Unit,
+    onOpenPrivacyPolicy: () -> Unit,
     onClearSiteData: () -> Unit,
+    onResetAllData: () -> Unit,
     onDismiss: () -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var showResetConfirm by rememberSaveable { mutableStateOf(false) }
+
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         LazyColumn(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(max = 580.dp)
+                .heightIn(max = 600.dp)
                 .padding(horizontal = 20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -663,9 +687,17 @@ fun SettingsSheet(
                         FilterChip(
                             selected = theme == option,
                             onClick = { onThemeChange(option) },
-                            label = { Text(option.name.lowercase().replaceFirstChar { it.uppercase() }) }
+                            label = { Text(option.label.substringBefore(' ')) }
                         )
                     }
+                }
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+                    ToggleRow(
+                        title = "Material You dynamic color",
+                        subtitle = "Match accent colors to your device wallpaper",
+                        checked = useDynamicColor,
+                        onCheckedChange = onDynamicColorChange
+                    )
                 }
             }
 
@@ -703,6 +735,18 @@ fun SettingsSheet(
 
             item {
                 ToggleRow(
+                    title = "Force high-quality YouTube",
+                    subtitle = "Automatically selects highest available HD/4K quality",
+                    checked = forceHighQualityVideo,
+                    onCheckedChange = onForceHighQualityChange
+                )
+                ToggleRow(
+                    title = "Fill widescreen car displays",
+                    subtitle = "Adapts fullscreen video to any display aspect ratio (cover/fit)",
+                    checked = widescreenFillVideo,
+                    onCheckedChange = onWidescreenFillChange
+                )
+                ToggleRow(
                     title = "Desktop mode by default",
                     subtitle = "Request desktop sites for new tabs",
                     checked = defaultDesktopMode,
@@ -720,6 +764,12 @@ fun SettingsSheet(
                     checked = blockThirdPartyCookies,
                     onCheckedChange = onBlockThirdPartyCookiesChange
                 )
+                ToggleRow(
+                    title = "Privacy screen lock (FLAG_SECURE)",
+                    subtitle = "Blocks screenshots & hides Recents preview thumbnails",
+                    checked = secureScreenEnabled,
+                    onCheckedChange = onSecureScreenChange
+                )
             }
 
             item {
@@ -736,13 +786,22 @@ fun SettingsSheet(
                     onClick = onCheckForUpdates,
                     enabled = !isCheckingUpdates,
                     shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
                 ) {
-                    Icon(
-                        imageVector = if (isCheckingUpdates) AppIcons.Refresh else AppIcons.Download,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
+                    if (isCheckingUpdates) {
+                        CircularProgressIndicator(
+                            strokeWidth = 2.dp,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    } else {
+                        Icon(
+                            imageVector = AppIcons.Download,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                     Spacer(Modifier.width(8.dp))
                     Text(if (isCheckingUpdates) "Checking for updates…" else "Check for Updates")
                 }
@@ -759,6 +818,18 @@ fun SettingsSheet(
             item {
                 HorizontalDivider()
                 Spacer(Modifier.height(4.dp))
+                OutlinedButton(
+                    onClick = { onOpenPrivacyPolicy(); onDismiss() },
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                ) {
+                    Icon(AppIcons.Shield, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("Privacy Policy")
+                }
+                Spacer(Modifier.height(8.dp))
                 Button(
                     onClick = {
                         onClearSiteData()
@@ -766,11 +837,26 @@ fun SettingsSheet(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
                     shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
                 ) {
                     Icon(AppIcons.Delete, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
-                    Text("Clear Cookies, Cache & Site Data")
+                    Text("Clear Cookies, Cache & History")
+                }
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = { showResetConfirm = true },
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                ) {
+                    Text(
+                        "Reset All App Data & Keys",
+                        color = MaterialTheme.colorScheme.error
+                    )
                 }
                 Spacer(Modifier.height(12.dp))
                 Column(
@@ -789,6 +875,78 @@ fun SettingsSheet(
             }
         }
     }
+
+    if (showResetConfirm) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { showResetConfirm = false },
+            title = { Text("Reset All App Data?") },
+            text = {
+                Text(
+                    "This deletes all cookies, cache, WebStorage, bookmarks, history, custom rules, settings, and the Android Keystore encryption key.",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showResetConfirm = false
+                        onResetAllData()
+                        onDismiss()
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                ) {
+                    Text("Reset Everything")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showResetConfirm = false }) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
+}
+
+@Composable
+fun FirstLaunchDisclosureDialog(
+    onAccept: () -> Unit,
+    onReadPrivacy: () -> Unit
+) {
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = {},
+        icon = {
+            Icon(
+                imageVector = AppIcons.Shield,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary
+            )
+        },
+        title = { Text("Welcome to Car Browser") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "For parked stops and passengers only. Never watch video or browse while driving.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    text = "Zero developer telemetry or analytics. Bookmarks, history, and rules are encrypted locally with AES-256-GCM. When browsing, websites and your chosen search engine see normal web requests; optional daily update checks query GitHub Releases (toggleable in Settings).",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        },
+        confirmButton = {
+            Button(onClick = onAccept, shape = RoundedCornerShape(12.dp)) {
+                Text("Continue")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onReadPrivacy) {
+                Text("Privacy Policy")
+            }
+        }
+    )
 }
 
 @Composable
@@ -799,7 +957,7 @@ fun UpdateAvailableDialog(
     onDismiss: () -> Unit
 ) {
     androidx.compose.material3.AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { if (!release.isForceUpdate) onDismiss() },
         icon = {
             Icon(
                 imageVector = AppIcons.Download,
@@ -807,7 +965,9 @@ fun UpdateAvailableDialog(
                 tint = MaterialTheme.colorScheme.primary
             )
         },
-        title = { Text("Update Available") },
+        title = {
+            Text(if (release.isForceUpdate) "Security Update Required" else "Update Available")
+        },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
@@ -844,8 +1004,10 @@ fun UpdateAvailableDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Later")
+            if (!release.isForceUpdate) {
+                TextButton(onClick = onDismiss) {
+                    Text("Later")
+                }
             }
         }
     )

@@ -67,9 +67,9 @@ fun rememberResponsiveProfile(): ResponsiveProfile {
             DeviceSizeClass.COMPACT -> 620.dp
         },
         dockTouchSize = when (sizeClass) {
-            DeviceSizeClass.EXPANDED -> 50.dp
-            DeviceSizeClass.MEDIUM -> 46.dp
-            DeviceSizeClass.COMPACT -> 44.dp
+            DeviceSizeClass.EXPANDED -> 52.dp
+            DeviceSizeClass.MEDIUM -> 48.dp
+            DeviceSizeClass.COMPACT -> 48.dp
         }
     )
 }

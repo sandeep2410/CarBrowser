@@ -8,8 +8,8 @@ import com.carbrowser.app.security.SecurePrefs
 
 /**
  * SharedPreferences-backed persistence for browser settings and ad-blocker state.
- * Sensitive domain lists (custom block rules & site allowlist) are AES-256-GCM encrypted
- * via Android Keystore ([SecurePrefs]).
+ * Sensitive domain lists (custom block rules, site allowlist, saved tab session)
+ * are AES-256-GCM encrypted via Android Keystore ([SecurePrefs]).
  */
 class BrowserPreferences(context: Context) {
 
@@ -22,6 +22,18 @@ class BrowserPreferences(context: Context) {
             BrowserTheme.valueOf(prefs.getString(KEY_THEME, BrowserTheme.AMOLED.name)!!)
         }.getOrDefault(BrowserTheme.AMOLED)
         set(value) = prefs.edit().putString(KEY_THEME, value.name).apply()
+
+    var useDynamicColor: Boolean
+        get() = prefs.getBoolean(KEY_DYNAMIC_COLOR, false)
+        set(value) = prefs.edit().putBoolean(KEY_DYNAMIC_COLOR, value).apply()
+
+    var secureScreenEnabled: Boolean
+        get() = prefs.getBoolean(KEY_SECURE_SCREEN, false)
+        set(value) = prefs.edit().putBoolean(KEY_SECURE_SCREEN, value).apply()
+
+    var hasAcceptedDisclosure: Boolean
+        get() = prefs.getBoolean(KEY_ACCEPTED_DISCLOSURE, false)
+        set(value) = prefs.edit().putBoolean(KEY_ACCEPTED_DISCLOSURE, value).apply()
 
     var searchEngine: SearchEngine
         get() = runCatching {
@@ -85,6 +97,33 @@ class BrowserPreferences(context: Context) {
         get() = prefs.getLong(KEY_LAST_UPDATE_CHECK, 0L)
         set(value) = prefs.edit().putLong(KEY_LAST_UPDATE_CHECK, value.coerceAtLeast(0L)).apply()
 
+    var forceHighQualityVideo: Boolean
+        get() = prefs.getBoolean(KEY_FORCE_HQ_VIDEO, true)
+        set(value) = prefs.edit().putBoolean(KEY_FORCE_HQ_VIDEO, value).apply()
+
+    var widescreenFillVideo: Boolean
+        get() = prefs.getBoolean(KEY_WIDESCREEN_FILL, true)
+        set(value) = prefs.edit().putBoolean(KEY_WIDESCREEN_FILL, value).apply()
+
+    /** Encrypted tab session snapshot so open tabs survive process death. */
+    fun saveTabSession(urls: List<String>, activeIndex: Int) {
+        val clean = urls.take(20).joinToString("\n")
+        securePrefs.putString(KEY_SAVED_TABS, clean)
+        prefs.edit().putInt(KEY_SAVED_ACTIVE_TAB, activeIndex.coerceAtLeast(0)).apply()
+    }
+
+    fun loadSavedTabSession(): Pair<List<String>, Int> {
+        val raw = securePrefs.getString(KEY_SAVED_TABS).orEmpty()
+        val urls = raw.split('\n').filter { it.startsWith("https://") || it.startsWith("http://") }
+        val active = prefs.getInt(KEY_SAVED_ACTIVE_TAB, 0).coerceIn(0, (urls.size - 1).coerceAtLeast(0))
+        return urls to active
+    }
+
+    fun resetAll() {
+        prefs.edit().clear().apply()
+        securePrefs.clearAll()
+    }
+
     private fun readEncryptedSet(key: String): Set<String> {
         val raw = securePrefs.getString(key)
         if (!raw.isNullOrBlank()) {
@@ -107,6 +146,9 @@ class BrowserPreferences(context: Context) {
         private const val PREFS_NAME = "car_browser_prefs"
         private const val SECURE_PREFS_NAME = "car_browser_secure_prefs"
         private const val KEY_THEME = "theme"
+        private const val KEY_DYNAMIC_COLOR = "use_dynamic_color"
+        private const val KEY_SECURE_SCREEN = "secure_screen_enabled"
+        private const val KEY_ACCEPTED_DISCLOSURE = "accepted_disclosure"
         private const val KEY_SEARCH_ENGINE = "search_engine"
         private const val KEY_UI_SCALE = "ui_scale_percent"
         private const val KEY_DESKTOP_MODE = "default_desktop_mode"
@@ -122,5 +164,9 @@ class BrowserPreferences(context: Context) {
         private const val KEY_VIDEO_AD_SKIP = "video_ad_skip_enabled"
         private const val KEY_AUTO_CHECK_UPDATES = "auto_check_updates"
         private const val KEY_LAST_UPDATE_CHECK = "last_update_check_ms"
+        private const val KEY_FORCE_HQ_VIDEO = "force_hq_video"
+        private const val KEY_WIDESCREEN_FILL = "widescreen_fill_video"
+        private const val KEY_SAVED_TABS = "saved_tabs_encrypted"
+        private const val KEY_SAVED_ACTIVE_TAB = "saved_active_tab_idx"
     }
 }

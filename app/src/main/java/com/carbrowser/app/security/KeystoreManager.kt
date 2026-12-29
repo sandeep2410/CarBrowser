@@ -8,8 +8,7 @@ import javax.crypto.SecretKey
 
 /**
  * Manages the app's AES-256-GCM master key inside the Android Keystore.
- * Uses hardware-backed storage (TEE/StrongBox) whenever the device supports it,
- * so key material never leaves secure hardware or gets written to app files.
+ * Supports deletion during a full "Reset All App Data" wipe.
  */
 object KeystoreManager {
 
@@ -36,5 +35,16 @@ object KeystoreManager {
 
         keyGenerator.init(spec)
         return keyGenerator.generateKey()
+    }
+
+    /** Deletes the master key from Android Keystore (used by Reset All App Data). */
+    @Synchronized
+    fun deleteMasterKey() {
+        runCatching {
+            val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
+            if (keyStore.containsAlias(KEY_ALIAS)) {
+                keyStore.deleteEntry(KEY_ALIAS)
+            }
+        }
     }
 }

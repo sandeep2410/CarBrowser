@@ -12,7 +12,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,6 +19,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -27,6 +27,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -46,16 +47,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.carbrowser.app.ui.theme.LocalCarBrowserTokens
 import com.carbrowser.app.ui.theme.adaptiveOnColor
-import com.carbrowser.app.ui.theme.isDarkSurface
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
 /**
- * Tactile automotive glass surface with vertical anodized sheen and crisp specular bevel border.
- * Automatically adapts colors for AMOLED Black, Car Dark, and Daylight themes.
+ * Tactile automotive glass surface using semantic [LocalCarBrowserTokens] (zero raw hex literals).
  */
 @Composable
 fun GlassBevelBox(
@@ -65,22 +65,16 @@ fun GlassBevelBox(
     onClick: (() -> Unit)? = null,
     content: @Composable () -> Unit
 ) {
-    val surface = MaterialTheme.colorScheme.surface
-    val dark = isDarkSurface(surface)
-
-    val topColor = if (dark) Color(0xFF171B24) else Color(0xFFFFFFFF)
-    val bottomColor = if (dark) Color(0xFF0A0C10) else Color(0xFFEFF3F8)
-    val borderTop = accentGlow?.copy(alpha = if (dark) 0.55f else 0.45f)
-        ?: if (dark) Color(0xFF384050) else Color(0xFFCBD5E1)
-    val borderBottom = if (dark) Color(0xFF151820) else Color(0xFFD8E0EA)
-
+    val tokens = LocalCarBrowserTokens.current
+    val borderTop = accentGlow?.copy(alpha = 0.58f) ?: tokens.borderSpecularTop
     val shape = RoundedCornerShape(cornerRadius)
+
     val baseModifier = modifier
         .clip(shape)
-        .background(Brush.verticalGradient(listOf(topColor, bottomColor)))
+        .background(Brush.verticalGradient(listOf(tokens.glassTop, tokens.glassBottom)))
         .border(
             width = 1.dp,
-            brush = Brush.verticalGradient(listOf(borderTop, borderBottom)),
+            brush = Brush.verticalGradient(listOf(borderTop, tokens.borderSpecularBottom)),
             shape = shape
         )
         .let { m -> if (onClick != null) m.clickable(onClick = onClick) else m }
@@ -109,24 +103,26 @@ fun LiveCockpitClock(modifier: Modifier = Modifier) {
     Column(modifier = modifier) {
         Text(
             text = timeFormatter.format(now),
-            fontSize = 30.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 1.2.sp,
             color = MaterialTheme.colorScheme.onBackground,
-            style = MaterialTheme.typography.headlineMedium.copy(fontFeatureSettings = "tnum")
+            style = MaterialTheme.typography.headlineMedium.copy(
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.0.sp,
+                fontFeatureSettings = "tnum"
+            )
         )
         Text(
             text = dateFormatter.format(now).uppercase(Locale.getDefault()),
-            fontSize = 11.sp,
-            fontWeight = FontWeight.SemiBold,
-            letterSpacing = 1.4.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 1.2.sp
+            )
         )
     }
 }
 
 /**
- * Subtle glowing telemetry pill used for Ad-Free Shield and AES-256 Encryption status.
+ * Subtle glowing telemetry pill using semantic design tokens.
  */
 @Composable
 fun TelemetryPill(
@@ -136,18 +132,17 @@ fun TelemetryPill(
     onClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
-    val dark = isDarkSurface(MaterialTheme.colorScheme.background)
+    val tokens = LocalCarBrowserTokens.current
     val bgColor by animateColorAsState(
-        targetValue = when {
-            active && dark -> Color(0xFF072A1E)
-            active && !dark -> Color(0xFFD1FAE5)
-            dark -> Color(0xFF14171F)
-            else -> Color(0xFFE2E8F0)
-        },
+        targetValue = if (active) tokens.statusActiveBg else tokens.statusInactiveBg,
         label = "pillBg"
     )
     val fgColor = adaptiveOnColor(bgColor)
-    val borderColor = if (active) MaterialTheme.colorScheme.primary.copy(alpha = 0.7f) else MaterialTheme.colorScheme.outline
+    val borderColor = if (active) {
+        MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)
+    } else {
+        MaterialTheme.colorScheme.outline
+    }
 
     val pulse = rememberInfiniteTransition(label = "pulse")
     val dotAlpha by pulse.animateFloat(
@@ -164,7 +159,7 @@ fun TelemetryPill(
         modifier = modifier.let { m -> if (onClick != null) m.clickable(onClick = onClick) else m }
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
@@ -172,7 +167,9 @@ fun TelemetryPill(
                     .size(7.dp)
                     .alpha(if (active) dotAlpha else 0.45f)
                     .clip(CircleShape)
-                    .background(if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                    .background(
+                        if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
             )
             if (icon != null) {
                 Spacer(Modifier.width(6.dp))
@@ -186,9 +183,7 @@ fun TelemetryPill(
             Spacer(Modifier.width(6.dp))
             Text(
                 text = label,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold,
-                letterSpacing = 0.3.sp,
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
                 color = fgColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -198,27 +193,25 @@ fun TelemetryPill(
 }
 
 /**
- * Illuminated circular/squircle console button for the side rail and floating bottom dock.
+ * Accessible >= 48x48dp tactile console button with ripple & focus feedback.
  */
 @Composable
 fun TactileDockButton(
     icon: ImageVector? = null,
     labelText: String? = null,
     contentDescription: String,
-    size: Dp = 46.dp,
+    size: Dp = 48.dp,
     enabled: Boolean = true,
     highlighted: Boolean = false,
     badgeCount: Int = 0,
     onClick: () -> Unit
 ) {
+    val safeSize = if (size < 48.dp) 48.dp else size
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
-    val scale = if (pressed && enabled) 0.92f else 1f
+    val scale = if (pressed && enabled) 0.94f else 1f
 
-    val bg = when {
-        highlighted -> MaterialTheme.colorScheme.primary
-        else -> MaterialTheme.colorScheme.surfaceVariant
-    }
+    val bg = if (highlighted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant
     val fg = when {
         !enabled -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
         highlighted -> adaptiveOnColor(bg)
@@ -232,18 +225,18 @@ fun TactileDockButton(
 
     Box(
         modifier = Modifier
-            .size(size)
+            .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
             .scale(scale)
     ) {
         Box(
             modifier = Modifier
-                .size(size)
+                .size(safeSize)
                 .clip(RoundedCornerShape(15.dp))
                 .background(bg)
                 .border(1.dp, border, RoundedCornerShape(15.dp))
                 .clickable(
                     interactionSource = interactionSource,
-                    indication = null,
+                    indication = ripple(bounded = true),
                     enabled = enabled,
                     onClick = onClick
                 ),
@@ -252,16 +245,17 @@ fun TactileDockButton(
             when {
                 labelText != null -> Text(
                     text = labelText,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = fg,
-                    style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum")
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        fontWeight = FontWeight.ExtraBold,
+                        fontFeatureSettings = "tnum"
+                    ),
+                    color = fg
                 )
                 icon != null -> Icon(
                     imageVector = icon,
                     contentDescription = contentDescription,
                     tint = fg,
-                    modifier = Modifier.size(21.dp)
+                    modifier = Modifier.size(22.dp)
                 )
             }
         }
@@ -278,8 +272,10 @@ fun TactileDockButton(
                 Text(
                     text = if (badgeCount > 99) "99+" else badgeCount.toString(),
                     color = adaptiveOnColor(badgeBg),
-                    fontSize = 9.sp,
-                    fontWeight = FontWeight.ExtraBold,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.ExtraBold
+                    ),
                     modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
                 )
             }

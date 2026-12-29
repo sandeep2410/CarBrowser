@@ -12,3 +12,4 @@
 *.jks
 *.apk
 *.aab
+.kotlin

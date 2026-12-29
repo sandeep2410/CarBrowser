@@ -62,6 +62,7 @@ fun BrowserScreen(
     adBlockStats: AdBlockStats,
     searchEngine: SearchEngine,
     pinnedBookmarks: List<Bookmark>,
+    widescreenFillVideo: Boolean,
     onNavigate: (String) -> Unit,
     onBack: () -> Unit,
     onForward: () -> Unit,
@@ -73,11 +74,12 @@ fun BrowserScreen(
     onOpenBookmarks: () -> Unit,
     onOpenShield: () -> Unit,
     onOpenSettings: () -> Unit,
-    onToggleFullscreenUi: () -> Unit
+    onToggleFullscreenUi: () -> Unit,
+    onToggleWidescreenFill: () -> Unit
 ) {
     val profile = rememberResponsiveProfile()
 
-    // HTML5 fullscreen video takes 100% pure black edge-to-edge display
+    // HTML5 fullscreen video takes 100% pure black edge-to-edge display with live Fit/Fill toggle
     if (fullscreenCustomView != null) {
         Box(
             modifier = Modifier
@@ -108,6 +110,27 @@ fun BrowserScreen(
                 },
                 modifier = Modifier.fillMaxSize()
             )
+
+            // Discreet floating aspect-ratio toggle (Fill widescreen vs Fit original)
+            val tokens = com.carbrowser.app.ui.theme.LocalCarBrowserTokens.current
+            Surface(
+                shape = RoundedCornerShape(50),
+                color = tokens.overlayScrim,
+                border = BorderStroke(1.dp, tokens.overlayBorder),
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(14.dp)
+                    .height(48.dp)
+                    .clickable(onClick = onToggleWidescreenFill)
+            ) {
+                Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 16.dp)) {
+                    Text(
+                        text = if (widescreenFillVideo) "FILL WIDE" else "FIT RATIO",
+                        color = tokens.overlayContent,
+                        style = MaterialTheme.typography.labelMedium
+                    )
+                }
+            }
         }
         return
     }
@@ -237,19 +260,20 @@ fun BrowserScreen(
                 .align(Alignment.TopEnd)
                 .padding(14.dp)
         ) {
+            val tokens = com.carbrowser.app.ui.theme.LocalCarBrowserTokens.current
             Surface(
                 shape = CircleShape,
-                color = Color.Black.copy(alpha = 0.78f),
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.28f)),
+                color = tokens.overlayScrim,
+                border = BorderStroke(1.dp, tokens.overlayBorder),
                 modifier = Modifier
-                    .size(46.dp)
+                    .size(48.dp)
                     .clickable(onClick = onToggleFullscreenUi)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = AppIcons.FullscreenExit,
                         contentDescription = "Show Controls",
-                        tint = Color.White,
+                        tint = tokens.overlayContent,
                         modifier = Modifier.size(22.dp)
                     )
                 }

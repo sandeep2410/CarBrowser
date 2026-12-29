@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.View
+import android.view.WindowManager
 import android.webkit.CookieManager
 import android.webkit.WebChromeClient
 import android.webkit.WebStorage
@@ -29,11 +30,13 @@ import com.carbrowser.app.model.BrowserTheme
 import com.carbrowser.app.model.HistoryEntry
 import com.carbrowser.app.model.SearchEngine
 import com.carbrowser.app.model.TabState
+import com.carbrowser.app.security.KeystoreManager
 import com.carbrowser.app.ui.AdBlockSheet
 import com.carbrowser.app.ui.AddressBarSheet
 import com.carbrowser.app.ui.BookmarksAndHistorySheet
 import com.carbrowser.app.ui.BrowserMenuSheet
 import com.carbrowser.app.ui.BrowserScreen
+import com.carbrowser.app.ui.FirstLaunchDisclosureDialog
 import com.carbrowser.app.ui.SettingsSheet
 import com.carbrowser.app.ui.TabsSheet
 import com.carbrowser.app.ui.UpdateAvailableDialog
@@ -41,6 +44,7 @@ import com.carbrowser.app.ui.theme.CarBrowserTheme
 import com.carbrowser.app.update.ReleaseInfo
 import com.carbrowser.app.update.UpdateCheckResult
 import com.carbrowser.app.update.UpdateChecker
+import com.carbrowser.app.web.WebScripts
 import com.carbrowser.app.web.WebViewFactory
 import java.util.concurrent.Executors
 
@@ -62,6 +66,9 @@ class MainActivity : ComponentActivity() {
     private var fullscreenCallback: WebChromeClient.CustomViewCallback? = null
 
     private var browserTheme by mutableStateOf(BrowserTheme.AMOLED)
+    private var useDynamicColor by mutableStateOf(false)
+    private var secureScreenEnabled by mutableStateOf(false)
+    private var showFirstLaunchDisclosure by mutableStateOf(false)
     private var searchEngine by mutableStateOf(SearchEngine.DUCKDUCKGO)
     private var uiScalePercent by mutableIntStateOf(100)
     private var defaultDesktopMode by mutableStateOf(false)
@@ -69,6 +76,8 @@ class MainActivity : ComponentActivity() {
     private var blockPopups by mutableStateOf(true)
     private var videoAdSkipEnabled by mutableStateOf(true)
     private var blockThirdPartyCookies by mutableStateOf(true)
+    private var forceHighQualityVideo by mutableStateOf(true)
+    private var widescreenFillVideo by mutableStateOf(true)
     private var autoCheckUpdates by mutableStateOf(true)
     private var isCheckingUpdates by mutableStateOf(false)
     private var updateStatusMessage by mutableStateOf<String?>(null)
@@ -83,14 +92,14 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
 
-        loadInitialState()
-
-        val initialTab = TabState(isDesktopMode = defaultDesktopMode)
+        val initialTab = TabState(isDesktopMode = app.preferences.defaultDesktopMode)
         tabs.add(initialTab)
         activeTabId = initialTab.id
 
-        // Open incoming HTTP(S) intent if launched with a URL
-        extractIntentUrl(intent)?.let { navigateActiveTab(it) }
+        // Open incoming HTTP(S) intent if launched with a URL (upgrades http:// to https://)
+        val intentUrl = extractIntentUrl(intent)
+        loadInitialState(restoreTabs = intentUrl == null)
+        intentUrl?.let { navigateActiveTab(it) }
 
         // Silent daily update check when enabled
         maybeAutoCheckForUpdates()
@@ -110,7 +119,10 @@ class MainActivity : ComponentActivity() {
             val activeTab = currentTab()
             val activeWebView = webViews[activeTab.id]
 
-            CarBrowserTheme(browserTheme = browserTheme) {
+            CarBrowserTheme(
+                browserTheme = browserTheme,
+                useDynamicColor = useDynamicColor
+            ) {
                 BrowserScreen(
                     activeTab = activeTab,
                     tabCount = tabs.size,
@@ -120,6 +132,7 @@ class MainActivity : ComponentActivity() {
                     adBlockStats = adBlockStats,
                     searchEngine = searchEngine,
                     pinnedBookmarks = bookmarks.filter { it.pinnedToStartPage },
+                    widescreenFillVideo = widescreenFillVideo,
                     onNavigate = ::navigateActiveTab,
                     onBack = ::handleNavigateBack,
                     onForward = ::handleNavigateForward,
@@ -137,7 +150,8 @@ class MainActivity : ComponentActivity() {
                         activeSheet = ActiveSheet.AD_BLOCK
                     },
                     onOpenSettings = { activeSheet = ActiveSheet.SETTINGS },
-                    onToggleFullscreenUi = { applyFullscreenUi(!isFullscreenUi) }
+                    onToggleFullscreenUi = { applyFullscreenUi(!isFullscreenUi) },
+                    onToggleWidescreenFill = ::toggleWidescreenFill
                 )
 
                 when (activeSheet) {
@@ -148,6 +162,7 @@ class MainActivity : ComponentActivity() {
                         adBlockStats = adBlockStats,
                         isFullscreenUi = isFullscreenUi,
                         isBookmarked = bookmarks.any { it.url.equals(activeTab.url, ignoreCase = true) },
+                        widescreenFillVideo = widescreenFillVideo,
                         onNavigate = ::navigateActiveTab,
                         onBack = ::handleNavigateBack,
                         onForward = ::handleNavigateForward,
@@ -164,6 +179,7 @@ class MainActivity : ComponentActivity() {
                         onOpenSettings = { activeSheet = ActiveSheet.SETTINGS },
                         onToggleDesktopMode = ::toggleDesktopMode,
                         onToggleFullscreenUi = { applyFullscreenUi(!isFullscreenUi) },
+                        onToggleWidescreenFill = ::toggleWidescreenFill,
                         onDismiss = { activeSheet = ActiveSheet.NONE }
                     )
 
@@ -184,6 +200,10 @@ class MainActivity : ComponentActivity() {
                             exitHtmlFullscreen()
                             activeTabId = id
                             applyFullscreenUi(false)
+                            val target = tabs.firstOrNull { it.id == id }
+                            if (target != null && !target.isStartPage && webViews[id] == null && target.url.isNotBlank()) {
+                                getOrCreateWebView(id).loadUrl(target.url)
+                            }
                             refreshAdBlockStats()
                         },
                         onCloseTab = ::closeTab,
@@ -199,19 +219,33 @@ class MainActivity : ComponentActivity() {
                         currentTitle = activeTab.title,
                         onOpenUrl = ::navigateActiveTab,
                         onAddBookmark = { title, url ->
-                            val (added, updated) = app.bookmarks.addBookmark(title, url, pinned = false)
-                            bookmarks = updated
-                            Toast.makeText(
-                                this@MainActivity,
-                                if (added) "Bookmark saved" else "Already bookmarked",
-                                Toast.LENGTH_SHORT
-                            ).show()
+                            app.ioExecutor.execute {
+                                val (added, updated) = app.bookmarks.addBookmark(title, url, pinned = false)
+                                mainHandler.post {
+                                    bookmarks = updated
+                                    Toast.makeText(
+                                        this@MainActivity,
+                                        if (added) "Bookmark saved" else "Already bookmarked",
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                }
+                            }
                         },
-                        onTogglePin = { id -> bookmarks = app.bookmarks.togglePinned(id) },
-                        onDeleteBookmark = { id -> bookmarks = app.bookmarks.removeBookmark(id) },
+                        onTogglePin = { id ->
+                            app.ioExecutor.execute {
+                                val updated = app.bookmarks.togglePinned(id)
+                                mainHandler.post { bookmarks = updated }
+                            }
+                        },
+                        onDeleteBookmark = { id ->
+                            app.ioExecutor.execute {
+                                val updated = app.bookmarks.removeBookmark(id)
+                                mainHandler.post { bookmarks = updated }
+                            }
+                        },
                         onClearHistory = {
-                            app.history.clear()
                             history = emptyList()
+                            app.ioExecutor.execute { app.history.clear() }
                         },
                         onDismiss = { activeSheet = ActiveSheet.NONE }
                     )
@@ -248,14 +282,16 @@ class MainActivity : ComponentActivity() {
                         },
                         onToggleAllowlistCurrentSite = {
                             app.adBlockEngine.toggleAllowlistForUrl(activeTab.url)
-                            app.preferences.allowlistedDomains = app.adBlockEngine.getAllowlist()
+                            val updatedAllowlist = app.adBlockEngine.getAllowlist()
+                            app.ioExecutor.execute { app.preferences.allowlistedDomains = updatedAllowlist }
                             refreshAdBlockStats()
                         },
                         onAddCustomRule = { raw ->
                             val added = app.adBlockEngine.addCustomRule(raw)
                             if (added != null) {
-                                customBlockRules = app.adBlockEngine.getCustomRules()
-                                app.preferences.customBlockRules = customBlockRules
+                                val updatedRules = app.adBlockEngine.getCustomRules()
+                                customBlockRules = updatedRules
+                                app.ioExecutor.execute { app.preferences.customBlockRules = updatedRules }
                                 refreshAdBlockStats()
                             } else {
                                 Toast.makeText(this@MainActivity, "Invalid domain rule", Toast.LENGTH_SHORT).show()
@@ -263,8 +299,9 @@ class MainActivity : ComponentActivity() {
                         },
                         onRemoveCustomRule = { rule ->
                             app.adBlockEngine.removeCustomRule(rule)
-                            customBlockRules = app.adBlockEngine.getCustomRules()
-                            app.preferences.customBlockRules = customBlockRules
+                            val updatedRules = app.adBlockEngine.getCustomRules()
+                            customBlockRules = updatedRules
+                            app.ioExecutor.execute { app.preferences.customBlockRules = updatedRules }
                             refreshAdBlockStats()
                         },
                         onResetStats = {
@@ -278,17 +315,30 @@ class MainActivity : ComponentActivity() {
 
                     ActiveSheet.SETTINGS -> SettingsSheet(
                         theme = browserTheme,
+                        useDynamicColor = useDynamicColor,
+                        secureScreenEnabled = secureScreenEnabled,
                         searchEngine = searchEngine,
                         uiScalePercent = uiScalePercent,
                         defaultDesktopMode = defaultDesktopMode,
                         drmL3Enabled = drmL3Enabled,
                         blockThirdPartyCookies = blockThirdPartyCookies,
+                        forceHighQualityVideo = forceHighQualityVideo,
+                        widescreenFillVideo = widescreenFillVideo,
                         autoCheckUpdates = autoCheckUpdates,
                         isCheckingUpdates = isCheckingUpdates,
                         updateStatusMessage = updateStatusMessage,
                         onThemeChange = {
                             browserTheme = it
                             app.preferences.theme = it
+                        },
+                        onDynamicColorChange = { enabled ->
+                            useDynamicColor = enabled
+                            app.preferences.useDynamicColor = enabled
+                        },
+                        onSecureScreenChange = { enabled ->
+                            secureScreenEnabled = enabled
+                            app.preferences.secureScreenEnabled = enabled
+                            applySecureScreen(enabled)
                         },
                         onSearchEngineChange = {
                             searchEngine = it
@@ -312,16 +362,41 @@ class MainActivity : ComponentActivity() {
                             app.preferences.blockThirdPartyCookies = it
                             webViews.values.forEach { WebViewFactory.applyPreferences(it, app.preferences) }
                         },
+                        onForceHighQualityChange = { enabled ->
+                            forceHighQualityVideo = enabled
+                            app.preferences.forceHighQualityVideo = enabled
+                            if (enabled) {
+                                webViews.values.forEach { it.evaluateJavascript(WebScripts.YOUTUBE_HIGH_QUALITY_JS, null) }
+                            }
+                        },
+                        onWidescreenFillChange = { enabled ->
+                            applyWidescreenFill(enabled)
+                        },
                         onAutoCheckUpdatesChange = { enabled ->
                             autoCheckUpdates = enabled
                             app.preferences.autoCheckUpdates = enabled
                         },
                         onCheckForUpdates = { checkForUpdates(manual = true) },
+                        onOpenPrivacyPolicy = ::openPrivacyPolicy,
                         onClearSiteData = ::clearAllSiteData,
+                        onResetAllData = ::resetAllAppData,
                         onDismiss = { activeSheet = ActiveSheet.NONE }
                     )
 
                     ActiveSheet.NONE -> Unit
+                }
+
+                if (showFirstLaunchDisclosure) {
+                    FirstLaunchDisclosureDialog(
+                        onAccept = {
+                            showFirstLaunchDisclosure = false
+                            app.preferences.hasAcceptedDisclosure = true
+                        },
+                        onReadPrivacy = {
+                            showFirstLaunchDisclosure = false
+                            openPrivacyPolicy()
+                        }
+                    )
                 }
 
                 availableUpdate?.let { release ->
@@ -351,12 +426,20 @@ class MainActivity : ComponentActivity() {
     override fun onPause() {
         super.onPause()
         app.preferences.adBlockTotalCount = app.adBlockEngine.snapshot().totalBlocked
+        saveTabSession()
         webViews[activeTabId]?.onPause()
     }
 
     override fun onResume() {
         super.onResume()
-        bookmarks = app.bookmarks.loadBookmarks()
+        app.ioExecutor.execute {
+            val loaded = app.bookmarks.loadBookmarks()
+            mainHandler.post {
+                if (!isFinishing && !isDestroyed) {
+                    bookmarks = loaded
+                }
+            }
+        }
         webViews[activeTabId]?.onResume()
     }
 
@@ -374,9 +457,12 @@ class MainActivity : ComponentActivity() {
         super.onDestroy()
     }
 
-    private fun loadInitialState() {
+    private fun loadInitialState(restoreTabs: Boolean) {
         val prefs = app.preferences
         browserTheme = prefs.theme
+        useDynamicColor = prefs.useDynamicColor
+        secureScreenEnabled = prefs.secureScreenEnabled
+        showFirstLaunchDisclosure = !prefs.hasAcceptedDisclosure
         searchEngine = prefs.searchEngine
         uiScalePercent = prefs.uiScalePercent
         defaultDesktopMode = prefs.defaultDesktopMode
@@ -384,11 +470,71 @@ class MainActivity : ComponentActivity() {
         blockPopups = prefs.blockPopups
         videoAdSkipEnabled = prefs.videoAdSkipEnabled
         blockThirdPartyCookies = prefs.blockThirdPartyCookies
+        forceHighQualityVideo = prefs.forceHighQualityVideo
+        widescreenFillVideo = prefs.widescreenFillVideo
         autoCheckUpdates = prefs.autoCheckUpdates
-        customBlockRules = app.adBlockEngine.getCustomRules()
-        bookmarks = app.bookmarks.loadBookmarks()
-        history = app.history.loadHistory()
+        applySecureScreen(secureScreenEnabled)
         refreshAdBlockStats()
+
+        app.ioExecutor.execute {
+            val loadedRules = app.adBlockEngine.getCustomRules()
+            val loadedBookmarks = app.bookmarks.loadBookmarks()
+            val loadedHistory = app.history.loadHistory()
+            val (savedUrls, savedActiveIdx) = prefs.loadSavedTabSession()
+
+            mainHandler.post {
+                if (isFinishing || isDestroyed) return@post
+                customBlockRules = loadedRules
+                bookmarks = loadedBookmarks
+                history = loadedHistory
+                refreshAdBlockStats()
+
+                if (restoreTabs &&
+                    savedUrls.isNotEmpty() &&
+                    tabs.size == 1 &&
+                    tabs[0].isStartPage &&
+                    webViews[tabs[0].id] == null
+                ) {
+                    val restored = savedUrls.map { url ->
+                        TabState(
+                            url = url,
+                            title = UrlFormatter.displayHost(url),
+                            isStartPage = false,
+                            isDesktopMode = defaultDesktopMode,
+                            isSecure = UrlFormatter.isHttps(url)
+                        )
+                    }
+                    tabs.clear()
+                    tabs.addAll(restored)
+                    val targetIdx = savedActiveIdx.coerceIn(0, restored.lastIndex)
+                    val targetTab = restored[targetIdx]
+                    activeTabId = targetTab.id
+                    getOrCreateWebView(targetTab.id).loadUrl(targetTab.url)
+                }
+            }
+        }
+    }
+
+    private fun saveTabSession() {
+        val urls = tabs.filter { !it.isStartPage && UrlFormatter.isHttpOrHttps(it.url) }.map { it.url }
+        val activeUrl = currentTab().url
+        val activeIdx = urls.indexOfFirst { it == activeUrl }.coerceAtLeast(0)
+        app.ioExecutor.execute {
+            app.preferences.saveTabSession(urls, activeIdx)
+        }
+    }
+
+    private fun applySecureScreen(enabled: Boolean) {
+        if (enabled) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        } else {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        }
+    }
+
+    private fun openPrivacyPolicy() {
+        createNewTab()
+        navigateActiveTab(PRIVACY_POLICY_URL)
     }
 
     private fun currentTab(): TabState {
@@ -440,9 +586,17 @@ class MainActivity : ComponentActivity() {
                             isSecure = UrlFormatter.isHttps(url)
                         )
                     }
-                    history = app.history.recordVisit(url, cleanTitle)
                     app.preferences.adBlockTotalCount = app.adBlockEngine.snapshot().totalBlocked
+                    saveTabSession()
                     if (tabId == activeTabId) refreshAdBlockStats()
+                    app.ioExecutor.execute {
+                        val updatedHistory = app.history.recordVisit(url, cleanTitle)
+                        mainHandler.post {
+                            if (!isFinishing && !isDestroyed) {
+                                history = updatedHistory
+                            }
+                        }
+                    }
                 }
             },
             onProgressChanged = { progress ->
@@ -559,6 +713,7 @@ class MainActivity : ComponentActivity() {
         tabs.add(tab)
         activeTabId = tab.id
         applyFullscreenUi(false)
+        saveTabSession()
         refreshAdBlockStats()
     }
 
@@ -588,6 +743,7 @@ class MainActivity : ComponentActivity() {
                 activeTabId = tabs[idx.coerceAtMost(tabs.lastIndex)].id
             }
         }
+        saveTabSession()
         refreshAdBlockStats()
     }
 
@@ -611,23 +767,99 @@ class MainActivity : ComponentActivity() {
         val tab = currentTab()
         if (!UrlFormatter.isHttpOrHttps(tab.url)) return
         val existing = bookmarks.firstOrNull { it.url.equals(tab.url, ignoreCase = true) }
-        if (existing != null) {
-            bookmarks = app.bookmarks.removeBookmark(existing.id)
-            Toast.makeText(this, "Bookmark removed", Toast.LENGTH_SHORT).show()
-        } else {
-            bookmarks = app.bookmarks.addBookmark(tab.title, tab.url, pinned = false).second
-            Toast.makeText(this, "Bookmark saved", Toast.LENGTH_SHORT).show()
+        app.ioExecutor.execute {
+            val (msg, updated) = if (existing != null) {
+                "Bookmark removed" to app.bookmarks.removeBookmark(existing.id)
+            } else {
+                "Bookmark saved" to app.bookmarks.addBookmark(tab.title, tab.url, pinned = false).second
+            }
+            mainHandler.post {
+                if (!isFinishing && !isDestroyed) {
+                    bookmarks = updated
+                    Toast.makeText(this@MainActivity, msg, Toast.LENGTH_SHORT).show()
+                }
+            }
         }
     }
 
     private fun clearAllSiteData() {
-        CookieManager.getInstance().removeAllCookies(null)
-        CookieManager.getInstance().flush()
+        CookieManager.getInstance().removeAllCookies { _ ->
+            CookieManager.getInstance().flush()
+            mainHandler.post {
+                if (!isFinishing && !isDestroyed) {
+                    Toast.makeText(this, "Cookies, cache & history cleared", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
         WebStorage.getInstance().deleteAllData()
         webViews.values.forEach { it.clearCache(true) }
-        app.history.clear()
         history = emptyList()
-        Toast.makeText(this, "Cookies, cache & history cleared", Toast.LENGTH_SHORT).show()
+        app.ioExecutor.execute { app.history.clear() }
+    }
+
+    private fun resetAllAppData() {
+        exitHtmlFullscreen()
+        CookieManager.getInstance().removeAllCookies { _ ->
+            CookieManager.getInstance().flush()
+        }
+        WebStorage.getInstance().deleteAllData()
+        webViews.values.forEach { wv ->
+            runCatching {
+                wv.clearCache(true)
+                wv.stopLoading()
+                wv.destroy()
+            }
+        }
+        webViews.clear()
+        perTabBlocked.clear()
+        closedTabUrls.clear()
+
+        app.adBlockEngine.getCustomRules().forEach { app.adBlockEngine.removeCustomRule(it) }
+        app.adBlockEngine.getAllowlist().forEach { app.adBlockEngine.removeAllowlistedDomain(it) }
+        app.adBlockEngine.isEnabled = true
+        app.adBlockEngine.strictMode = false
+        app.adBlockEngine.stripTrackingParams = true
+        app.adBlockEngine.resetStats()
+
+        app.ioExecutor.execute {
+            app.bookmarks.clearAll()
+            app.history.clear()
+            app.preferences.resetAll()
+            KeystoreManager.deleteMasterKey()
+            val defaults = app.bookmarks.loadBookmarks()
+
+            mainHandler.post {
+                if (isFinishing || isDestroyed) return@post
+                browserTheme = BrowserTheme.AMOLED
+                useDynamicColor = false
+                secureScreenEnabled = false
+                showFirstLaunchDisclosure = true
+                searchEngine = SearchEngine.DUCKDUCKGO
+                uiScalePercent = 100
+                defaultDesktopMode = false
+                drmL3Enabled = true
+                blockPopups = true
+                videoAdSkipEnabled = true
+                blockThirdPartyCookies = true
+                forceHighQualityVideo = true
+                widescreenFillVideo = true
+                autoCheckUpdates = true
+                updateStatusMessage = null
+                availableUpdate = null
+                customBlockRules = emptySet()
+                bookmarks = defaults
+                history = emptyList()
+                applySecureScreen(false)
+
+                val freshTab = TabState(isDesktopMode = false)
+                tabs.clear()
+                tabs.add(freshTab)
+                activeTabId = freshTab.id
+                applyFullscreenUi(false)
+                refreshAdBlockStats()
+                Toast.makeText(this, "All app data & encryption keys reset", Toast.LENGTH_SHORT).show()
+            }
+        }
     }
 
     private fun refreshAdBlockStats() {
@@ -660,11 +892,31 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun toggleWidescreenFill() {
+        applyWidescreenFill(!widescreenFillVideo)
+    }
+
+    private fun applyWidescreenFill(enabled: Boolean) {
+        widescreenFillVideo = enabled
+        app.preferences.widescreenFillVideo = enabled
+        val script = WebScripts.buildVideoFitJs(enabled)
+        webViews.values.forEach { wv ->
+            wv.evaluateJavascript(script, null)
+        }
+    }
+
     private fun extractIntentUrl(intent: Intent?): String? {
         if (intent?.action != Intent.ACTION_VIEW) return null
         val uri = intent.data ?: return null
         val scheme = uri.scheme?.lowercase()
-        return if (scheme == "http" || scheme == "https") uri.toString() else null
+        return when (scheme) {
+            "https" -> uri.toString()
+            "http" -> {
+                Toast.makeText(this, "Upgraded link to HTTPS", Toast.LENGTH_SHORT).show()
+                uri.buildUpon().scheme("https").build().toString()
+            }
+            else -> null
+        }
     }
 
     private fun maybeAutoCheckForUpdates() {
@@ -730,5 +982,10 @@ class MainActivity : ComponentActivity() {
             createNewTab()
             navigateActiveTab(release.releasePageUrl)
         }
+    }
+
+    companion object {
+        private const val PRIVACY_POLICY_URL =
+            "https://github.com/${UpdateChecker.REPO_SLUG}/blob/main/PRIVACY.md"
     }
 }

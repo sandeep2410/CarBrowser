@@ -33,7 +33,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -64,6 +64,7 @@ fun BrowserMenuSheet(
     adBlockStats: AdBlockStats,
     isFullscreenUi: Boolean,
     isBookmarked: Boolean,
+    widescreenFillVideo: Boolean,
     onNavigate: (String) -> Unit,
     onBack: () -> Unit,
     onForward: () -> Unit,
@@ -77,10 +78,11 @@ fun BrowserMenuSheet(
     onOpenSettings: () -> Unit,
     onToggleDesktopMode: () -> Unit,
     onToggleFullscreenUi: () -> Unit,
+    onToggleWidescreenFill: () -> Unit,
     onDismiss: () -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var addressInput by remember(activeTab.url, activeTab.isStartPage) {
+    var addressInput by rememberSaveable(activeTab.url, activeTab.isStartPage) {
         mutableStateOf(if (activeTab.isStartPage) "" else activeTab.url)
     }
 
@@ -258,6 +260,14 @@ fun BrowserMenuSheet(
                 checked = isFullscreenUi,
                 onCheckedChange = { onToggleFullscreenUi(); onDismiss() }
             )
+            Spacer(Modifier.height(8.dp))
+            DeckSwitchCard(
+                icon = AppIcons.Desktop,
+                title = "Widescreen Video Fill",
+                subtitle = if (widescreenFillVideo) "Filling any car aspect ratio (cover)" else "Preserving original ratio (fit)",
+                checked = widescreenFillVideo,
+                onCheckedChange = { onToggleWidescreenFill() }
+            )
 
             Spacer(Modifier.height(12.dp))
             Text(
@@ -289,7 +299,7 @@ private fun DeckNavKey(
             containerColor = container,
             contentColor = adaptiveOnColor(container)
         ),
-        modifier = modifier.height(50.dp)
+        modifier = modifier.heightIn(min = 50.dp)
     ) {
         Icon(icon, contentDescription = label, modifier = Modifier.size(22.dp))
     }
@@ -305,7 +315,7 @@ private fun DeckCommandTile(
     GlassBevelBox(
         cornerRadius = 16.dp,
         onClick = onClick,
-        modifier = modifier.height(72.dp)
+        modifier = modifier.heightIn(min = 72.dp)
     ) {
         Column(
             modifier = Modifier
@@ -323,8 +333,7 @@ private fun DeckCommandTile(
             Spacer(Modifier.height(4.dp))
             Text(
                 text = label,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 color = MaterialTheme.colorScheme.onSurface

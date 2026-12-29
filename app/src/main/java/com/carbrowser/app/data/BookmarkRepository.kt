@@ -34,7 +34,7 @@ class BookmarkRepository(context: Context) {
                                 title = obj.optString("title", UrlFormatter.displayHost(url)),
                                 url = url,
                                 pinnedToStartPage = obj.optBoolean("pinned", false),
-                                accentColorHex = obj.optLong("color", 0xFF10B981L)
+                                accentColorHex = obj.optLong("color", 0xFF3B82F6L)
                             )
                         )
                     }
@@ -89,8 +89,12 @@ class BookmarkRepository(context: Context) {
         return updated
     }
 
+    fun clearAll() {
+        securePrefs.clearAll()
+    }
+
     private fun pickAccentColor(url: String): Long {
-        val palette = listOf(0xFF10B981L, 0xFF3B82F6L, 0xFFF59E0BL, 0xFF8B5CF6L, 0xFFEC4899L, 0xFF06B6D4L)
+        val palette = listOf(0xFF3B82F6L, 0xFF2563EBL, 0xFF0EA5E9L, 0xFF6366F1L, 0xFF8B5CF6L, 0xFFEC4899L)
         return palette[(url.hashCode() and 0x7FFFFFFF) % palette.size]
     }
 

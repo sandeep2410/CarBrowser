@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -30,7 +31,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,6 +49,7 @@ import com.carbrowser.app.adblock.AdBlockStats
 import com.carbrowser.app.data.UrlFormatter
 import com.carbrowser.app.model.Bookmark
 import com.carbrowser.app.model.SearchEngine
+import com.carbrowser.app.ui.theme.LocalCarBrowserTokens
 import com.carbrowser.app.ui.theme.adaptiveMutedColor
 import com.carbrowser.app.ui.theme.adaptiveOnColor
 import com.carbrowser.app.ui.theme.isDarkSurface
@@ -73,7 +75,7 @@ fun StartPage(
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var query by remember { mutableStateOf("") }
+    var query by rememberSaveable { mutableStateOf("") }
     val scrollState = rememberScrollState()
     val bg = MaterialTheme.colorScheme.background
     val onBg = adaptiveOnColor(bg)
@@ -278,24 +280,58 @@ fun StartPage(
 
             Spacer(Modifier.height(10.dp))
 
-            // Adaptive 1 / 2 / 3 / 4 column cockpit card grid
-            val cols = profile.quickLinkColumns
-            val rows = pinnedBookmarks.chunked(cols)
-            rows.forEachIndexed { rowIdx, rowItems ->
-                if (rowIdx > 0) Spacer(Modifier.height(12.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+            // Adaptive 1 / 2 / 3 / 4 column cockpit card grid (with explicit Empty state)
+            if (pinnedBookmarks.isEmpty()) {
+                GlassBevelBox(
+                    cornerRadius = 20.dp,
+                    onClick = onOpenBookmarks,
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    rowItems.forEach { bm ->
-                        CockpitLaunchTile(
-                            bookmark = bm,
-                            onClick = { onNavigate(bm.url) },
-                            modifier = Modifier.weight(1f)
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = AppIcons.Bookmarks,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(28.dp)
+                        )
+                        Text(
+                            text = "No pinned shortcuts yet",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = "Open Bookmarks and tap the pin icon to add quick links here.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    repeat(cols - rowItems.size) {
-                        Spacer(Modifier.weight(1f))
+                }
+            } else {
+                val cols = profile.quickLinkColumns
+                val rows = pinnedBookmarks.chunked(cols)
+                rows.forEachIndexed { rowIdx, rowItems ->
+                    if (rowIdx > 0) Spacer(Modifier.height(12.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        rowItems.forEach { bm ->
+                            CockpitLaunchTile(
+                                bookmark = bm,
+                                onClick = { onNavigate(bm.url) },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                        repeat(cols - rowItems.size) {
+                            Spacer(Modifier.weight(1f))
+                        }
                     }
                 }
             }
@@ -395,12 +431,12 @@ private fun CockpitLaunchTile(
         cornerRadius = 20.dp,
         accentGlow = accent,
         onClick = onClick,
-        modifier = modifier.height(84.dp)
+        modifier = modifier.heightIn(min = 84.dp)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 14.dp),
+                .padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             // High-contrast medallion: letter automatically flips white/dark based on accent luminance
@@ -409,29 +445,27 @@ private fun CockpitLaunchTile(
                     .size(44.dp)
                     .clip(CircleShape)
                     .background(accent)
-                    .border(1.5.dp, Color.White.copy(alpha = 0.25f), CircleShape),
+                    .border(1.5.dp, LocalCarBrowserTokens.current.medallionRim, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = bookmark.title.take(1).uppercase(),
                     color = medallionText,
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 19.sp
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold)
                 )
             }
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = bookmark.title,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     color = titleColor
                 )
                 Text(
                     text = UrlFormatter.displayHost(bookmark.url),
-                    fontSize = 12.sp,
+                    style = MaterialTheme.typography.bodySmall,
                     color = subtitleColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -457,10 +491,12 @@ private fun CockpitConsoleButton(
     GlassBevelBox(
         cornerRadius = 16.dp,
         onClick = onClick,
-        modifier = modifier.height(58.dp)
+        modifier = modifier.heightIn(min = 58.dp)
     ) {
         Column(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(vertical = 8.dp, horizontal = 4.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
@@ -473,8 +509,7 @@ private fun CockpitConsoleButton(
             Spacer(Modifier.height(3.dp))
             Text(
                 text = label,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 color = MaterialTheme.colorScheme.onSurface

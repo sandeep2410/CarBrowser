@@ -5,40 +5,58 @@ import android.content.SharedPreferences
 
 /**
  * Encrypted key-value store backed by Android Keystore + AES-256-GCM.
- * Protects bookmarks, browsing history, custom ad-block rules, and allowlisted domains
- * against offline tampering and plaintext extraction.
+ * Fails safely instead of crashing if the Keystore is temporarily unavailable or invalidated,
+ * and never silently writes sensitive data in plaintext.
  */
 class SecurePrefs(context: Context, name: String) {
 
     private val prefs: SharedPreferences =
         context.applicationContext.getSharedPreferences(name, Context.MODE_PRIVATE)
 
-    fun putString(key: String, value: String) {
-        val encrypted = runCatching {
+    @Volatile
+    var lastError: Throwable? = null
+        private set
+
+    fun putString(key: String, value: String): Boolean {
+        return try {
             val masterKey = KeystoreManager.getOrCreateMasterKey()
-            ENCRYPTED_PREFIX + AesGcmCipher.encrypt(value, masterKey)
-        }.getOrElse {
-            // Never silently write plaintext if Keystore throws during encryption
-            throw SecurityException("Failed to encrypt local browser data", it)
+            val encrypted = ENCRYPTED_PREFIX + AesGcmCipher.encrypt(value, masterKey)
+            prefs.edit().putString(key, encrypted).apply()
+            lastError = null
+            true
+        } catch (t: Throwable) {
+            // Never fall back to plaintext; record error so UI can notify gracefully without crashing
+            lastError = t
+            false
         }
-        prefs.edit().putString(key, encrypted).apply()
     }
 
     fun getString(key: String): String? {
         val raw = prefs.getString(key, null) ?: return null
         if (!raw.startsWith(ENCRYPTED_PREFIX)) {
-            // One-time transparent upgrade for any legacy plaintext value
-            return raw.also { putString(key, it) }
+            putString(key, raw)
+            return raw
         }
         val payload = raw.removePrefix(ENCRYPTED_PREFIX)
-        return runCatching {
+        return try {
             val masterKey = KeystoreManager.getOrCreateMasterKey()
-            AesGcmCipher.decrypt(payload, masterKey)
-        }.getOrNull() // Tampered or invalidated ciphertext fails closed as null
+            val decrypted = AesGcmCipher.decrypt(payload, masterKey)
+            lastError = null
+            decrypted
+        } catch (t: Throwable) {
+            // Tampered or invalidated ciphertext fails closed as null
+            lastError = t
+            null
+        }
     }
 
     fun remove(key: String) {
         prefs.edit().remove(key).apply()
+    }
+
+    fun clearAll() {
+        prefs.edit().clear().apply()
+        lastError = null
     }
 
     companion object {

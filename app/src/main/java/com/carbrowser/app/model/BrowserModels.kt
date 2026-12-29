@@ -5,7 +5,8 @@ import java.util.UUID
 enum class BrowserTheme(val label: String) {
     AMOLED("True Black (AMOLED)"),
     DARK("Car Dark"),
-    LIGHT("Daylight")
+    LIGHT("Daylight"),
+    SYSTEM("System Default")
 }
 
 enum class UserAgentProfile(val label: String) {
@@ -25,7 +26,7 @@ data class Bookmark(
     val title: String,
     val url: String,
     val pinnedToStartPage: Boolean = false,
-    val accentColorHex: Long = 0xFF10B981
+    val accentColorHex: Long = 0xFF3B82F6
 )
 
 data class HistoryEntry(
