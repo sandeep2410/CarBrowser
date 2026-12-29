@@ -305,7 +305,7 @@ fun BrowserMenuSheet(
             )
             Spacer(Modifier.height(12.dp))
             Text(
-                text = "Car Browser v1.0.0",
+                text = "Car Browser v${com.carbrowser.app.BuildConfig.VERSION_NAME}",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f)
             )

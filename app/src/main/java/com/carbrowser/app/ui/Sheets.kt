@@ -625,12 +625,17 @@ fun SettingsSheet(
     defaultDesktopMode: Boolean,
     drmL3Enabled: Boolean,
     blockThirdPartyCookies: Boolean,
+    autoCheckUpdates: Boolean,
+    isCheckingUpdates: Boolean,
+    updateStatusMessage: String?,
     onThemeChange: (BrowserTheme) -> Unit,
     onSearchEngineChange: (SearchEngine) -> Unit,
     onUiScaleChange: (Int) -> Unit,
     onDefaultDesktopModeChange: (Boolean) -> Unit,
     onDrmL3Change: (Boolean) -> Unit,
     onBlockThirdPartyCookiesChange: (Boolean) -> Unit,
+    onAutoCheckUpdatesChange: (Boolean) -> Unit,
+    onCheckForUpdates: () -> Unit,
     onClearSiteData: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -639,7 +644,7 @@ fun SettingsSheet(
         LazyColumn(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(max = 560.dp)
+                .heightIn(max = 580.dp)
                 .padding(horizontal = 20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -720,6 +725,40 @@ fun SettingsSheet(
             item {
                 HorizontalDivider()
                 Spacer(Modifier.height(4.dp))
+                Text("App Updates", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                ToggleRow(
+                    title = "Auto-check for updates",
+                    subtitle = "Checks GitHub Releases once a day for newer versions",
+                    checked = autoCheckUpdates,
+                    onCheckedChange = onAutoCheckUpdatesChange
+                )
+                OutlinedButton(
+                    onClick = onCheckForUpdates,
+                    enabled = !isCheckingUpdates,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(
+                        imageVector = if (isCheckingUpdates) AppIcons.Refresh else AppIcons.Download,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(if (isCheckingUpdates) "Checking for updates…" else "Check for Updates")
+                }
+                if (!updateStatusMessage.isNullOrBlank()) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = updateStatusMessage,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            item {
+                HorizontalDivider()
+                Spacer(Modifier.height(4.dp))
                 Button(
                     onClick = {
                         onClearSiteData()
@@ -741,7 +780,7 @@ fun SettingsSheet(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        text = "Car Browser v1.0.0",
+                        text = "Car Browser v${com.carbrowser.app.BuildConfig.VERSION_NAME}",
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -750,6 +789,66 @@ fun SettingsSheet(
             }
         }
     }
+}
+
+@Composable
+fun UpdateAvailableDialog(
+    currentVersion: String,
+    release: com.carbrowser.app.update.ReleaseInfo,
+    onDownload: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = {
+            Icon(
+                imageVector = AppIcons.Download,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary
+            )
+        },
+        title = { Text("Update Available") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "Car Browser v${release.version} is available (you have v$currentVersion).",
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Medium
+                )
+                if (release.releaseNotes.isNotBlank()) {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 180.dp)
+                    ) {
+                        Text(
+                            text = release.releaseNotes,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(12.dp)
+                        )
+                    }
+                }
+                Text(
+                    text = "Downloads directly from GitHub Releases and asks before installing.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        },
+        confirmButton = {
+            Button(onClick = onDownload, shape = RoundedCornerShape(12.dp)) {
+                Text("Download Update")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Later")
+            }
+        }
+    )
 }
 
 @Composable

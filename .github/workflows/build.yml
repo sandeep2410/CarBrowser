@@ -34,25 +34,34 @@ jobs:
         run: gradle testDebugUnitTest --stacktrace
 
       - name: Build shrunk Release APK
+        id: build_apk
         run: |
           gradle assembleRelease --stacktrace
-          cp app/build/outputs/apk/release/app-release.apk app/build/outputs/apk/release/CarBrowser-1.0.0.apk
-          ls -lh app/build/outputs/apk/release/CarBrowser-1.0.0.apk
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+          else
+            VERSION=$(grep -oE 'versionName = "[^"]+"' app/build.gradle.kts | cut -d'"' -f2)
+          fi
+          APK_NAME="CarBrowser-${VERSION}.apk"
+          cp app/build/outputs/apk/release/app-release.apk "app/build/outputs/apk/release/${APK_NAME}"
+          echo "apk_name=${APK_NAME}" >> "$GITHUB_OUTPUT"
+          echo "apk_path=app/build/outputs/apk/release/${APK_NAME}" >> "$GITHUB_OUTPUT"
+          ls -lh "app/build/outputs/apk/release/${APK_NAME}"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: CarBrowser-apk
-          path: app/build/outputs/apk/release/CarBrowser-1.0.0.apk
+          path: ${{ steps.build_apk.outputs.apk_path }}
 
       - name: Publish GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
           name: Car Browser ${{ github.ref_name }}
-          files: app/build/outputs/apk/release/CarBrowser-1.0.0.apk
+          files: ${{ steps.build_apk.outputs.apk_path }}
           generate_release_notes: true
           body: |
-            Release of **Car Browser** — an independent, ad-free, zero-telemetry WebView browser with true-black AMOLED UI, built-in ad/tracker blocking, and Android Keystore AES-256-GCM encrypted local storage.
+            Release of **Car Browser ${{ github.ref_name }}** — an independent, ad-free, zero-telemetry WebView browser with true-black AMOLED UI, built-in ad/tracker blocking, Android Keystore AES-256-GCM encrypted local storage, and in-app update checking.
 
             > For parked stops and passengers only. Not affiliated with, endorsed by, or sponsored by Google LLC.

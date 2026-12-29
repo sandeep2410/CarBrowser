@@ -254,4 +254,10 @@ object AppIcons {
             stroke("M5 13L7 7H17L19 13 M3 13H21V18H3Z M6 18V20 M18 18V20 M7 15.5H8 M16 15.5H17", 1.9f)
         }
     }
+
+    val Download: ImageVector by lazy {
+        icon("Download") {
+            stroke("M12 4V15 M7 10L12 15L17 10 M5 19H19", 2.1f)
+        }
+    }
 }

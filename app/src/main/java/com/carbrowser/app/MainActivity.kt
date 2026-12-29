@@ -36,12 +36,18 @@ import com.carbrowser.app.ui.BrowserMenuSheet
 import com.carbrowser.app.ui.BrowserScreen
 import com.carbrowser.app.ui.SettingsSheet
 import com.carbrowser.app.ui.TabsSheet
+import com.carbrowser.app.ui.UpdateAvailableDialog
 import com.carbrowser.app.ui.theme.CarBrowserTheme
+import com.carbrowser.app.update.ReleaseInfo
+import com.carbrowser.app.update.UpdateCheckResult
+import com.carbrowser.app.update.UpdateChecker
 import com.carbrowser.app.web.WebViewFactory
+import java.util.concurrent.Executors
 
 class MainActivity : ComponentActivity() {
 
     private val mainHandler = Handler(Looper.getMainLooper())
+    private val updateExecutor = Executors.newSingleThreadExecutor()
     private val app by lazy { application as CarBrowserApp }
 
     private val tabs = mutableStateListOf<TabState>()
@@ -63,6 +69,10 @@ class MainActivity : ComponentActivity() {
     private var blockPopups by mutableStateOf(true)
     private var videoAdSkipEnabled by mutableStateOf(true)
     private var blockThirdPartyCookies by mutableStateOf(true)
+    private var autoCheckUpdates by mutableStateOf(true)
+    private var isCheckingUpdates by mutableStateOf(false)
+    private var updateStatusMessage by mutableStateOf<String?>(null)
+    private var availableUpdate by mutableStateOf<ReleaseInfo?>(null)
 
     private var adBlockStats by mutableStateOf(AdBlockStats())
     private var customBlockRules by mutableStateOf<Set<String>>(emptySet())
@@ -81,6 +91,9 @@ class MainActivity : ComponentActivity() {
 
         // Open incoming HTTP(S) intent if launched with a URL
         extractIntentUrl(intent)?.let { navigateActiveTab(it) }
+
+        // Silent daily update check when enabled
+        maybeAutoCheckForUpdates()
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -266,6 +279,9 @@ class MainActivity : ComponentActivity() {
                         defaultDesktopMode = defaultDesktopMode,
                         drmL3Enabled = drmL3Enabled,
                         blockThirdPartyCookies = blockThirdPartyCookies,
+                        autoCheckUpdates = autoCheckUpdates,
+                        isCheckingUpdates = isCheckingUpdates,
+                        updateStatusMessage = updateStatusMessage,
                         onThemeChange = {
                             browserTheme = it
                             app.preferences.theme = it
@@ -292,11 +308,28 @@ class MainActivity : ComponentActivity() {
                             app.preferences.blockThirdPartyCookies = it
                             webViews.values.forEach { WebViewFactory.applyPreferences(it, app.preferences) }
                         },
+                        onAutoCheckUpdatesChange = { enabled ->
+                            autoCheckUpdates = enabled
+                            app.preferences.autoCheckUpdates = enabled
+                        },
+                        onCheckForUpdates = { checkForUpdates(manual = true) },
                         onClearSiteData = ::clearAllSiteData,
                         onDismiss = { activeSheet = ActiveSheet.NONE }
                     )
 
                     ActiveSheet.NONE -> Unit
+                }
+
+                availableUpdate?.let { release ->
+                    UpdateAvailableDialog(
+                        currentVersion = BuildConfig.VERSION_NAME,
+                        release = release,
+                        onDownload = {
+                            openExternalUpdateUrl(release)
+                            availableUpdate = null
+                        },
+                        onDismiss = { availableUpdate = null }
+                    )
                 }
             }
         }
@@ -333,6 +366,7 @@ class MainActivity : ComponentActivity() {
             }
         }
         webViews.clear()
+        updateExecutor.shutdownNow()
         super.onDestroy()
     }
 
@@ -346,6 +380,7 @@ class MainActivity : ComponentActivity() {
         blockPopups = prefs.blockPopups
         videoAdSkipEnabled = prefs.videoAdSkipEnabled
         blockThirdPartyCookies = prefs.blockThirdPartyCookies
+        autoCheckUpdates = prefs.autoCheckUpdates
         customBlockRules = app.adBlockEngine.getCustomRules()
         bookmarks = app.bookmarks.loadBookmarks()
         history = app.history.loadHistory()
@@ -626,5 +661,70 @@ class MainActivity : ComponentActivity() {
         val uri = intent.data ?: return null
         val scheme = uri.scheme?.lowercase()
         return if (scheme == "http" || scheme == "https") uri.toString() else null
+    }
+
+    private fun maybeAutoCheckForUpdates() {
+        if (!autoCheckUpdates) return
+        val now = System.currentTimeMillis()
+        if (now - app.preferences.lastUpdateCheckMs < UpdateChecker.AUTO_CHECK_INTERVAL_MS) return
+        checkForUpdates(manual = false)
+    }
+
+    private fun checkForUpdates(manual: Boolean) {
+        if (isCheckingUpdates || updateExecutor.isShutdown) return
+        isCheckingUpdates = true
+        if (manual) updateStatusMessage = "Checking GitHub Releases…"
+
+        val currentVersion = BuildConfig.VERSION_NAME
+        updateExecutor.execute {
+            val result = UpdateChecker.checkLatestRelease(currentVersion)
+            mainHandler.post {
+                if (isFinishing || isDestroyed) return@post
+                isCheckingUpdates = false
+                when (result) {
+                    is UpdateCheckResult.UpdateAvailable -> {
+                        app.preferences.lastUpdateCheckMs = System.currentTimeMillis()
+                        updateStatusMessage = "Update available: v${result.release.version}"
+                        availableUpdate = result.release
+                    }
+                    is UpdateCheckResult.UpToDate -> {
+                        app.preferences.lastUpdateCheckMs = System.currentTimeMillis()
+                        if (manual) {
+                            updateStatusMessage = "You're up to date (v${result.currentVersion})"
+                        }
+                    }
+                    is UpdateCheckResult.Error -> {
+                        if (manual) {
+                            updateStatusMessage = result.message
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun openExternalUpdateUrl(release: ReleaseInfo) {
+        val targetUrl = release.apkDownloadUrl ?: release.releasePageUrl
+        val uri = android.net.Uri.parse(targetUrl)
+        val viewIntent = Intent(Intent.ACTION_VIEW, uri).addCategory(Intent.CATEGORY_BROWSABLE)
+
+        // Prefer opening the verified GitHub download outside Car Browser so Android handles download & install cleanly
+        val launchedExternally = runCatching {
+            val candidates = packageManager.queryIntentActivities(viewIntent, 0)
+                .mapNotNull { it.activityInfo }
+                .filter { it.packageName != packageName }
+            if (candidates.isNotEmpty()) {
+                val target = Intent(viewIntent).setPackage(candidates.first().packageName)
+                startActivity(target)
+                true
+            } else {
+                false
+            }
+        }.getOrDefault(false)
+
+        if (!launchedExternally) {
+            createNewTab()
+            navigateActiveTab(release.releasePageUrl)
+        }
     }
 }

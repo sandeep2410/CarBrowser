@@ -15,6 +15,15 @@
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
+    <!-- Allows opening verified GitHub release download links in the user's system browser -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="https" />
+        </intent>
+    </queries>
+
     <!--
         Intentional lint suppression: automotive_app_desc.xml uses name="media" only for
         Android Auto sideload activity visibility (same approach as kododake/AABrowser).

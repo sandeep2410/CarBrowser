@@ -77,6 +77,14 @@ class BrowserPreferences(context: Context) {
         get() = prefs.getBoolean(KEY_VIDEO_AD_SKIP, true)
         set(value) = prefs.edit().putBoolean(KEY_VIDEO_AD_SKIP, value).apply()
 
+    var autoCheckUpdates: Boolean
+        get() = prefs.getBoolean(KEY_AUTO_CHECK_UPDATES, true)
+        set(value) = prefs.edit().putBoolean(KEY_AUTO_CHECK_UPDATES, value).apply()
+
+    var lastUpdateCheckMs: Long
+        get() = prefs.getLong(KEY_LAST_UPDATE_CHECK, 0L)
+        set(value) = prefs.edit().putLong(KEY_LAST_UPDATE_CHECK, value.coerceAtLeast(0L)).apply()
+
     private fun readEncryptedSet(key: String): Set<String> {
         val raw = securePrefs.getString(key)
         if (!raw.isNullOrBlank()) {
@@ -112,5 +120,7 @@ class BrowserPreferences(context: Context) {
         private const val KEY_ALLOWLIST = "adblock_allowlist"
         private const val KEY_BLOCK_3P_COOKIES = "block_3p_cookies"
         private const val KEY_VIDEO_AD_SKIP = "video_ad_skip_enabled"
+        private const val KEY_AUTO_CHECK_UPDATES = "auto_check_updates"
+        private const val KEY_LAST_UPDATE_CHECK = "last_update_check_ms"
     }
 }
