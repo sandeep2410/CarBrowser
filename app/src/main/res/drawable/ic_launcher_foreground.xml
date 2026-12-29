@@ -1,0 +1,31 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Outer Shield (Ad-Free Symbol) -->
+    <path
+        android:fillColor="#10B981"
+        android:pathData="M54,20 L80,31 V53 C80,69.5 68.8,83.6 54,88 C39.2,83.6 28,69.5 28,53 V31 Z" />
+    <!-- Inner Globe Cutout -->
+    <path
+        android:fillColor="#0D1117"
+        android:pathData="M54,26 L74,34.5 V52.5 C74,65.8 65.4,77.1 54,81 C42.6,77.1 34,65.8 34,52.5 V34.5 Z" />
+    <!-- Globe Circle -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#34D399"
+        android:strokeWidth="3.2"
+        android:pathData="M54,39 A15,15 0 1,1 53.99,39 Z" />
+    <!-- Globe Equator -->
+    <path
+        android:strokeColor="#34D399"
+        android:strokeWidth="2.4"
+        android:pathData="M39,54 L69,54" />
+    <!-- Globe Meridian -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#34D399"
+        android:strokeWidth="2.4"
+        android:pathData="M54,39 C47,46 47,62 54,69 C61,62 61,46 54,39 Z" />
+</vector>

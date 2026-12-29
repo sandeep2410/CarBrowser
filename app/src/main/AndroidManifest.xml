@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="androidx.car.app.ACCESS_SURFACE" />
+    <uses-permission android:name="androidx.car.app.MAP_TEMPLATES" />
+
+    <!-- Optional hardware features so the app installs on phones, tablets, and head units -->
+    <uses-feature android:name="android.hardware.location.gps" android:required="false" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
+
+    <!--
+        Intentional lint suppression: automotive_app_desc.xml uses name="media" only for
+        Android Auto sideload activity visibility (same approach as kododake/AABrowser).
+        Adding a MediaBrowserService would force Android Auto's template UI instead of the browser.
+    -->
+    <application
+        android:name=".AAFreeBrowserApp"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:hardwareAccelerated="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:networkSecurityConfig="@xml/network_security_config"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.AAFreeBrowser"
+        android:usesCleartextTraffic="false"
+        tools:ignore="MissingIntentFilterForMediaSearch,MissingMediaBrowserServiceIntentFilter">
+
+        <meta-data
+            android:name="android.max_aspect"
+            android:value="4.0" />
+        <meta-data
+            android:name="androidx.car.app.minCarApiLevel"
+            android:value="7" />
+        <meta-data
+            android:name="com.google.android.gms.car.application"
+            android:resource="@xml/automotive_app_desc" />
+
+        <activity
+            android:name=".MainActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|uiMode|layoutDirection|locale"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:resizeableActivity="true"
+            android:theme="@style/Theme.AAFreeBrowser">
+
+            <!--
+                Android Auto parked-use launcher visibility.
+                Note: On Android 15+ sideloaded apps with Developer Mode "Unknown Sources",
+                Android Auto checks CAR_LAUNCHER, automotive_app_desc.xml, and these launcher
+                categories solely to display the activity on the head unit screen.
+                We intentionally do NOT set distractionOptimized="true", do NOT register geo:/maps
+                link handlers, and do NOT attempt to bypass Android Auto's host-enforced
+                driving restrictions.
+            -->
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.CAR_LAUNCHER" />
+                <category android:name="androidx.car.app.category.NAVIGATION" />
+                <category android:name="android.intent.category.APP_MAPS" />
+            </intent-filter>
+
+            <!-- Standard HTTP/HTTPS browser links only (no Maps/geo intent hijacking) -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="http" />
+                <data android:scheme="https" />
+            </intent-filter>
+
+            <layout
+                android:defaultWidth="800dp"
+                android:defaultHeight="480dp"
+                android:gravity="fill"
+                android:minWidth="1dp"
+                android:minHeight="1dp" />
+
+            <meta-data
+                android:name="android.max_aspect"
+                android:value="5.0" />
+        </activity>
+
+        <!-- Share a link from any phone app straight into AA Free Browser bookmarks -->
+        <activity
+            android:name=".ShareBookmarkActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:label="@string/share_bookmark_label"
+            android:launchMode="singleTop"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+
+    </application>
+
+</manifest>
