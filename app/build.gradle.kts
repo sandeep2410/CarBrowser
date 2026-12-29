@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-    namespace = "com.sandeep.aafreebrowser"
+    namespace = "com.carbrowser.app"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.sandeep.aafreebrowser"
+        applicationId = "com.carbrowser.app"
         minSdk = 29
         targetSdk = 35
         versionCode = 1

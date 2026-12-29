@@ -1,14 +1,14 @@
 # Car Browser
 
-[![Download APK](https://img.shields.io/badge/Download_APK-v1.0.0-10B981?style=for-the-badge&logo=android&logoColor=white)](https://github.com/sandeep2410/AndroidAutoBrowser/releases/latest)
+[![Download APK](https://img.shields.io/badge/Download_APK-v1.0.0-10B981?style=for-the-badge&logo=android&logoColor=white)](https://github.com/sandeep2410/CarBrowser/releases/latest)
 [![License](https://img.shields.io/badge/License-GPLv3-blue.svg?style=for-the-badge)](LICENSE)
 
 An **independent, ad-free, zero-telemetry WebView browser for car head units** inspired by [kododake/AABrowser](https://github.com/kododake/AABrowser) (GPL-3.0), built from scratch with built-in ad blocking, tracker protection, URL parameter stripping, Android Keystore AES-256-GCM encryption, and a true-black AMOLED Material 3 interface.
 
 ## Download APK
 
-- **Latest Release:** [CarBrowser-1.0.0.apk](https://github.com/sandeep2410/AndroidAutoBrowser/releases/download/v1.0.0/CarBrowser-1.0.0.apk) (or browse all versions on [GitHub Releases](https://github.com/sandeep2410/AndroidAutoBrowser/releases))
-- **CI Builds:** Every push to `main` also uploads an APK artifact under [GitHub Actions](https://github.com/sandeep2410/AndroidAutoBrowser/actions)
+- **Latest Release:** [CarBrowser-1.0.0.apk](https://github.com/sandeep2410/CarBrowser/releases/download/v1.0.0/CarBrowser-1.0.0.apk) (or browse all versions on [GitHub Releases](https://github.com/sandeep2410/CarBrowser/releases))
+- **CI Builds:** Every push to `main` also uploads an APK artifact under [GitHub Actions](https://github.com/sandeep2410/CarBrowser/actions)
 
 > **Safety Notice — Parked & Passenger Use Only**
 > Never watch videos or browse the web while driving. This app is built strictly for **stationary/parked stops and passengers**. It intentionally does **not** set `distractionOptimized="true"`, does **not** register `geo:` or Maps link handlers, and contains **no** bypasses for host-enforced driving restrictions.
@@ -86,8 +86,8 @@ APK output: `app/build/outputs/apk/debug/app-debug.apk` (published in CI/Release
 ## Project Structure
 
 ```text
-app/src/main/java/com/sandeep/aafreebrowser/
-├── AAFreeBrowserApp.kt          # App initialization & blocklist loader
+app/src/main/java/com/carbrowser/app/
+├── CarBrowserApp.kt          # App initialization & blocklist loader
 ├── MainActivity.kt              # Tabs, WebView lifecycle, intents, fullscreen, Compose sheets
 ├── ShareBookmarkActivity.kt     # Receive shared URLs into encrypted bookmarks
 ├── adblock/

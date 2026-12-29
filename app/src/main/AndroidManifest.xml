@@ -21,7 +21,7 @@
         Adding a MediaBrowserService would force Android Auto's template UI instead of the browser.
     -->
     <application
-        android:name=".AAFreeBrowserApp"
+        android:name=".CarBrowserApp"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:hardwareAccelerated="true"
@@ -30,7 +30,7 @@
         android:networkSecurityConfig="@xml/network_security_config"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.AAFreeBrowser"
+        android:theme="@style/Theme.CarBrowser"
         android:usesCleartextTraffic="false"
         tools:ignore="MissingIntentFilterForMediaSearch,MissingMediaBrowserServiceIntentFilter">
 
@@ -50,7 +50,7 @@
             android:exported="true"
             android:launchMode="singleTop"
             android:resizeableActivity="true"
-            android:theme="@style/Theme.AAFreeBrowser">
+            android:theme="@style/Theme.CarBrowser">
 
             <!--
                 Android Auto parked-use launcher visibility.
