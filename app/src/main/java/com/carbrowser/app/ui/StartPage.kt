@@ -22,15 +22,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Bookmarks
-import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.DirectionsCar
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Shield
-import androidx.compose.material.icons.rounded.Tab
-import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -112,7 +103,7 @@ fun StartPage(
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.Shield,
+                            imageVector = AppIcons.Shield,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(26.dp)
@@ -150,7 +141,7 @@ fun StartPage(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.Shield,
+                            imageVector = AppIcons.Shield,
                             contentDescription = "Ad Blocker",
                             tint = if (adBlockStats.isEnabled) {
                                 MaterialTheme.colorScheme.primary
@@ -194,7 +185,7 @@ fun StartPage(
                 },
                 leadingIcon = {
                     Icon(
-                        imageVector = Icons.Rounded.Search,
+                        imageVector = AppIcons.Search,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(22.dp)
@@ -307,25 +298,25 @@ fun StartPage(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 StartPageActionChip(
-                    icon = Icons.Rounded.Bookmarks,
+                    icon = AppIcons.Bookmarks,
                     label = "Bookmarks",
                     onClick = onOpenBookmarks,
                     modifier = Modifier.weight(1f)
                 )
                 StartPageActionChip(
-                    icon = Icons.Rounded.Tab,
+                    icon = AppIcons.Tab,
                     label = "Tabs ($tabCount)",
                     onClick = onOpenTabs,
                     modifier = Modifier.weight(1f)
                 )
                 StartPageActionChip(
-                    icon = Icons.Rounded.Shield,
+                    icon = AppIcons.Shield,
                     label = "Shield",
                     onClick = onOpenShield,
                     modifier = Modifier.weight(1f)
                 )
                 StartPageActionChip(
-                    icon = Icons.Rounded.Tune,
+                    icon = AppIcons.Tune,
                     label = "Settings",
                     onClick = onOpenSettings,
                     modifier = Modifier.weight(1f)
@@ -344,7 +335,7 @@ fun StartPage(
                     horizontalArrangement = Arrangement.Center
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.DirectionsCar,
+                        imageVector = AppIcons.Car,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(16.dp)
@@ -420,7 +411,7 @@ private fun StartPageSlotCard(
                 )
             }
             Icon(
-                imageVector = Icons.Rounded.ChevronRight,
+                imageVector = AppIcons.ChevronRight,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(20.dp)

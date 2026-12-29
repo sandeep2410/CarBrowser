@@ -20,17 +20,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.BookmarkAdd
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.rounded.History
-import androidx.compose.material.icons.rounded.Language
-import androidx.compose.material.icons.rounded.PushPin
-import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Restore
-import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -108,7 +97,7 @@ fun AddressBarSheet(
                 trailingIcon = {
                     if (input.isNotEmpty()) {
                         IconButton(onClick = { input = "" }) {
-                            Icon(Icons.Rounded.Close, contentDescription = "Clear")
+                            Icon(AppIcons.Close, contentDescription = "Clear")
                         }
                     }
                 },
@@ -145,7 +134,7 @@ fun AddressBarSheet(
                         onClick = onToggleBookmark,
                         shape = RoundedCornerShape(14.dp)
                     ) {
-                        Icon(Icons.Rounded.BookmarkAdd, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Icon(AppIcons.BookmarkAdd, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
                         Text(if (isBookmarked) "Saved" else "Bookmark")
                     }
@@ -188,13 +177,13 @@ fun TabsSheet(
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (canRestoreClosed) {
                         OutlinedButton(onClick = onRestoreClosed, shape = RoundedCornerShape(12.dp)) {
-                            Icon(Icons.Rounded.Restore, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Icon(AppIcons.Restore, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
                             Text("Restore")
                         }
                     }
                     Button(onClick = { onNewTab(); onDismiss() }, shape = RoundedCornerShape(12.dp)) {
-                        Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Icon(AppIcons.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
                         Text("New Tab")
                     }
@@ -226,7 +215,7 @@ fun TabsSheet(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
-                                imageVector = Icons.Rounded.Language,
+                                imageVector = AppIcons.Globe,
                                 contentDescription = null,
                                 tint = if (isActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -248,7 +237,7 @@ fun TabsSheet(
                                 )
                             }
                             IconButton(onClick = { onCloseTab(tab.id) }) {
-                                Icon(Icons.Rounded.Close, contentDescription = "Close tab")
+                                Icon(AppIcons.Close, contentDescription = "Close tab")
                             }
                         }
                     }
@@ -295,7 +284,7 @@ fun BookmarksAndHistorySheet(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(14.dp)
                     ) {
-                        Icon(Icons.Rounded.BookmarkAdd, contentDescription = null)
+                        Icon(AppIcons.BookmarkAdd, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
                         Text("Bookmark current page")
                     }
@@ -329,13 +318,13 @@ fun BookmarksAndHistorySheet(
                                 }
                                 IconButton(onClick = { onTogglePin(bm.id) }) {
                                     Icon(
-                                        imageVector = Icons.Rounded.PushPin,
+                                        imageVector = AppIcons.Pin,
                                         contentDescription = "Pin to start page",
                                         tint = if (bm.pinnedToStartPage) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                                 IconButton(onClick = { onDeleteBookmark(bm.id) }) {
-                                    Icon(Icons.Rounded.DeleteOutline, contentDescription = "Delete bookmark")
+                                    Icon(AppIcons.Delete, contentDescription = "Delete bookmark")
                                 }
                             }
                         }
@@ -348,7 +337,7 @@ fun BookmarksAndHistorySheet(
                 ) {
                     if (history.isNotEmpty()) {
                         TextButton(onClick = onClearHistory) {
-                            Icon(Icons.Rounded.DeleteOutline, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Icon(AppIcons.Delete, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(4.dp))
                             Text("Clear History")
                         }
@@ -378,7 +367,7 @@ fun BookmarksAndHistorySheet(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Icon(
-                                    Icons.Rounded.History,
+                                    AppIcons.History,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(20.dp)
@@ -444,7 +433,7 @@ fun AdBlockSheet(
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
-                            imageVector = Icons.Rounded.Shield,
+                            imageVector = AppIcons.Shield,
                             contentDescription = null,
                             tint = if (stats.isEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(28.dp)
@@ -579,7 +568,7 @@ fun AdBlockSheet(
                     ) {
                         Text(rule, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         IconButton(onClick = { onRemoveCustomRule(rule) }) {
-                            Icon(Icons.Rounded.DeleteOutline, contentDescription = "Remove rule", modifier = Modifier.size(18.dp))
+                            Icon(AppIcons.Delete, contentDescription = "Remove rule", modifier = Modifier.size(18.dp))
                         }
                     }
                 }
@@ -617,7 +606,7 @@ fun AdBlockSheet(
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(12.dp)
                     ) {
-                        Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Icon(AppIcons.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
                         Text("Reload Page")
                     }
@@ -740,7 +729,7 @@ fun SettingsSheet(
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Icon(Icons.Rounded.DeleteOutline, contentDescription = null)
+                    Icon(AppIcons.Delete, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
                     Text("Clear Cookies, Cache & Site Data")
                 }

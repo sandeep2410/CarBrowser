@@ -23,10 +23,6 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.FullscreenExit
-import androidx.compose.material.icons.rounded.Menu
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
@@ -194,7 +190,7 @@ fun BrowserScreen(
                         )
                     ) {
                         Icon(
-                            imageVector = if (activeTab.isStartPage) Icons.Rounded.Search else Icons.Rounded.Menu,
+                            imageVector = if (activeTab.isStartPage) AppIcons.Search else AppIcons.Menu,
                             contentDescription = if (activeTab.isStartPage) "Search or enter URL" else "Open browser menu",
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(26.dp)
@@ -242,7 +238,7 @@ fun BrowserScreen(
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
-                        imageVector = Icons.Rounded.FullscreenExit,
+                        imageVector = AppIcons.FullscreenExit,
                         contentDescription = "Show Controls",
                         tint = Color.White,
                         modifier = Modifier.size(24.dp)

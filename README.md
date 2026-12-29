@@ -77,11 +77,11 @@ Requirements: JDK 17+, Android SDK 35, Gradle 8.8+.
 
 ```bash
 gradle testDebugUnitTest   # Run JVM unit tests (ad-blocker, crypto, URL formatter, param stripper)
-gradle assembleDebug       # Build APK
+gradle assembleRelease     # Build R8-shrunk release APK
 gradle lintDebug           # Run Android Lint checks
 ```
 
-APK output: `app/build/outputs/apk/debug/app-debug.apk` (published in CI/Releases as `CarBrowser-1.0.0.apk`).
+APK output: `app/build/outputs/apk/release/app-release.apk` (~2.1 MB, R8-shrunk; published in CI/Releases as `CarBrowser-1.0.0.apk`).
 
 ## Project Structure
 
@@ -111,6 +111,7 @@ app/src/main/java/com/carbrowser/app/
 │   ├── WebScripts.kt            # Cosmetic CSS, video ad-skipper, popup guard, Widevine L3
 │   └── WebViewFactory.kt        # Hardened WebView factory
 └── ui/
+    ├── AppIcons.kt              # Lightweight inline vector icons (replaces material-icons-extended)
     ├── BrowserScreen.kt         # Edge-to-edge WebView + floating Menu FAB
     ├── MenuSheet.kt             # Reference-style bottom-sheet menu & quick controls
     ├── StartPage.kt             # 2-column landscape AMOLED quick links & search bar

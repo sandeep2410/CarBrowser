@@ -19,23 +19,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.BookmarkAdd
-import androidx.compose.material.icons.rounded.Bookmarks
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.DesktopWindows
-import androidx.compose.material.icons.rounded.Fullscreen
-import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.Public
-import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Shield
-import androidx.compose.material.icons.rounded.Tab
-import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.ButtonDefaults
@@ -128,7 +111,7 @@ fun BrowserMenuSheet(
                     modifier = Modifier.weight(1f)
                 ) {
                     Icon(
-                        imageVector = if (activeTab.isSecure) Icons.Rounded.Lock else Icons.Rounded.Public,
+                        imageVector = if (activeTab.isSecure) AppIcons.Lock else AppIcons.Globe,
                         contentDescription = null,
                         tint = if (activeTab.isSecure) {
                             MaterialTheme.colorScheme.primary
@@ -165,7 +148,7 @@ fun BrowserMenuSheet(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
-                                imageVector = Icons.Rounded.Shield,
+                                imageVector = AppIcons.Shield,
                                 contentDescription = "Ad Shield",
                                 tint = if (adBlockStats.isEnabled) {
                                     MaterialTheme.colorScheme.primary
@@ -188,7 +171,7 @@ fun BrowserMenuSheet(
                         }
                     }
                     IconButton(onClick = onDismiss) {
-                        Icon(Icons.Rounded.Close, contentDescription = "Close Menu")
+                        Icon(AppIcons.Close, contentDescription = "Close Menu")
                     }
                 }
             }
@@ -210,7 +193,7 @@ fun BrowserMenuSheet(
                 },
                 leadingIcon = {
                     Icon(
-                        imageVector = Icons.Rounded.Search,
+                        imageVector = AppIcons.Search,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary
                     )
@@ -219,13 +202,13 @@ fun BrowserMenuSheet(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (addressInput.isNotEmpty()) {
                             IconButton(onClick = { addressInput = "" }) {
-                                Icon(Icons.Rounded.Close, contentDescription = "Clear", modifier = Modifier.size(18.dp))
+                                Icon(AppIcons.Close, contentDescription = "Clear", modifier = Modifier.size(18.dp))
                             }
                         }
                         if (!activeTab.isStartPage) {
                             IconButton(onClick = onToggleBookmark) {
                                 Icon(
-                                    imageVector = Icons.Rounded.BookmarkAdd,
+                                    imageVector = AppIcons.BookmarkAdd,
                                     contentDescription = "Bookmark page",
                                     tint = if (isBookmarked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -259,21 +242,21 @@ fun BrowserMenuSheet(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 MenuNavButton(
-                    icon = Icons.AutoMirrored.Rounded.ArrowBack,
+                    icon = AppIcons.ArrowBack,
                     label = "Back",
                     enabled = activeTab.canGoBack || !activeTab.isStartPage,
                     onClick = { onBack(); onDismiss() },
                     modifier = Modifier.weight(1f)
                 )
                 MenuNavButton(
-                    icon = Icons.AutoMirrored.Rounded.ArrowForward,
+                    icon = AppIcons.ArrowForward,
                     label = "Forward",
                     enabled = activeTab.canGoForward && !activeTab.isStartPage,
                     onClick = { onForward(); onDismiss() },
                     modifier = Modifier.weight(1f)
                 )
                 MenuNavButton(
-                    icon = Icons.Rounded.Refresh,
+                    icon = AppIcons.Refresh,
                     label = "Reload",
                     enabled = !activeTab.isStartPage,
                     onClick = { onReload(); onDismiss() },
@@ -288,25 +271,25 @@ fun BrowserMenuSheet(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                MenuGridTile(Icons.Rounded.Home, "Home", { onHome(); onDismiss() }, Modifier.weight(1f))
-                MenuGridTile(Icons.Rounded.Tab, "Tabs ($tabCount)", { onDismiss(); onOpenTabs() }, Modifier.weight(1f))
-                MenuGridTile(Icons.Rounded.Add, "New Tab", { onNewTab(); onDismiss() }, Modifier.weight(1f))
+                MenuGridTile(AppIcons.Home, "Home", { onHome(); onDismiss() }, Modifier.weight(1f))
+                MenuGridTile(AppIcons.Tab, "Tabs ($tabCount)", { onDismiss(); onOpenTabs() }, Modifier.weight(1f))
+                MenuGridTile(AppIcons.Add, "New Tab", { onNewTab(); onDismiss() }, Modifier.weight(1f))
             }
             Spacer(Modifier.height(8.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                MenuGridTile(Icons.Rounded.Bookmarks, "Bookmarks", { onDismiss(); onOpenBookmarks() }, Modifier.weight(1f))
-                MenuGridTile(Icons.Rounded.Shield, "Ad Shield", { onDismiss(); onOpenShield() }, Modifier.weight(1f))
-                MenuGridTile(Icons.Rounded.Tune, "Settings", { onDismiss(); onOpenSettings() }, Modifier.weight(1f))
+                MenuGridTile(AppIcons.Bookmarks, "Bookmarks", { onDismiss(); onOpenBookmarks() }, Modifier.weight(1f))
+                MenuGridTile(AppIcons.Shield, "Ad Shield", { onDismiss(); onOpenShield() }, Modifier.weight(1f))
+                MenuGridTile(AppIcons.Tune, "Settings", { onDismiss(); onOpenSettings() }, Modifier.weight(1f))
             }
 
             Spacer(Modifier.height(12.dp))
 
             // Switch cards (Desktop Mode & Fullscreen)
             MenuSwitchCard(
-                icon = Icons.Rounded.DesktopWindows,
+                icon = AppIcons.Desktop,
                 title = "Desktop Mode",
                 subtitle = if (activeTab.isDesktopMode) "Requesting desktop sites" else "Requesting mobile sites",
                 checked = activeTab.isDesktopMode,
@@ -314,7 +297,7 @@ fun BrowserMenuSheet(
             )
             Spacer(Modifier.height(8.dp))
             MenuSwitchCard(
-                icon = Icons.Rounded.Fullscreen,
+                icon = AppIcons.Fullscreen,
                 title = "Hide Controls",
                 subtitle = "Immersive edge-to-edge car view",
                 checked = isFullscreenUi,

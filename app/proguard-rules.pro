@@ -4,5 +4,8 @@
     @android.webkit.JavascriptInterface <methods>;
 }
 
-# Keep AndroidX Car App metadata classes
--keep class androidx.car.app.** { *; }
+# Remove verbose logging in release builds
+-assumenosideeffects class android.util.Log {
+    public static int d(...);
+    public static int v(...);
+}

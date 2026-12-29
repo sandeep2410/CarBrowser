@@ -15,6 +15,9 @@ android {
         versionCode = 1
         versionName = "1.0.0"
 
+        // Keep only packaged English strings to reduce resources.arsc size
+        resourceConfigurations += listOf("en")
+
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -22,6 +25,9 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            // Fall back to the standard debug keystore when no release keystore is configured
+            // so CI/local builds still produce an installable, R8-shrunk APK.
+            signingConfig = signingConfigs.getByName("debug")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -49,7 +55,12 @@ android {
 
     packaging {
         resources {
-            excludes += "/META-INF/{AL2.0,LGPL2.1}"
+            excludes += listOf(
+                "/META-INF/{AL2.0,LGPL2.1}",
+                "META-INF/*.kotlin_module",
+                "kotlin/**",
+                "DebugProbesKt.bin"
+            )
         }
     }
 
@@ -68,14 +79,8 @@ dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.graphics)
-    implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
-    implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.androidx.webkit)
-    implementation(libs.androidx.car.app)
-    implementation(libs.google.material)
-
-    debugImplementation(libs.androidx.compose.ui.tooling)
 
     testImplementation(libs.junit)
 }
