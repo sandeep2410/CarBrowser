@@ -816,6 +816,47 @@ fun SettingsSheet(
             }
 
             item {
+                val context = androidx.compose.ui.platform.LocalContext.current
+                val isApi35Plus = android.os.Build.VERSION.SDK_INT >= 35
+                HorizontalDivider()
+                Spacer(Modifier.height(4.dp))
+                Text("Head-Unit Compatibility", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                Text(
+                    text = if (isApi35Plus) {
+                        "Android ${android.os.Build.VERSION.RELEASE} detected (ready for parked car display). Ensure Application mode = Developer, Unknown sources = ON, Car Browser is checked in Customize launcher, and Battery = Unrestricted."
+                    } else {
+                        "Android ${android.os.Build.VERSION.RELEASE} detected. Car display activity support requires Android 15+."
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(6.dp))
+                OutlinedButton(
+                    onClick = {
+                        val launched = runCatching {
+                            val appInfo = android.content.Intent(
+                                android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                android.net.Uri.parse("package:com.google.android.projection.gearhead")
+                            )
+                            context.startActivity(appInfo)
+                            true
+                        }.getOrDefault(false)
+                        if (!launched) {
+                            runCatching {
+                                context.startActivity(android.content.Intent(android.provider.Settings.ACTION_SETTINGS))
+                            }
+                        }
+                    },
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                ) {
+                    Text("Open Android Auto App Info")
+                }
+            }
+
+            item {
                 HorizontalDivider()
                 Spacer(Modifier.height(4.dp))
                 OutlinedButton(
