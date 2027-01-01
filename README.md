@@ -1,13 +1,13 @@
 # Car Browser
 
-[![Download APK](https://img.shields.io/badge/Download_APK-v1.3.1-2563EB?style=for-the-badge&logo=android&logoColor=white)](https://github.com/sandeep2410/CarBrowser/releases/latest)
+[![Download APK](https://img.shields.io/badge/Download_APK-v1.3.2-2563EB?style=for-the-badge&logo=android&logoColor=white)](https://github.com/sandeep2410/CarBrowser/releases/latest)
 [![License](https://img.shields.io/badge/License-GPLv3-blue.svg?style=for-the-badge)](LICENSE)
 
 An **independent, ad-free, zero-telemetry WebView browser for car head units** inspired by [kododake/AABrowser](https://github.com/kododake/AABrowser) (GPL-3.0), built from scratch with built-in ad blocking, tracker protection, URL parameter stripping, Android Keystore AES-256-GCM encryption, YouTube high-quality & widescreen fit/fill video modes, and a responsive pure-black AMOLED **Electric Sapphire Blue** Precision Cockpit interface.
 
 ## Download APK
 
-- **Latest Release:** [CarBrowser-1.3.1.apk](https://github.com/sandeep2410/CarBrowser/releases/download/v1.3.1/CarBrowser-1.3.1.apk) (or browse all versions on [GitHub Releases](https://github.com/sandeep2410/CarBrowser/releases))
+- **Latest Release:** [CarBrowser-1.3.2.apk](https://github.com/sandeep2410/CarBrowser/releases/download/v1.3.2/CarBrowser-1.3.2.apk) (or browse all versions on [GitHub Releases](https://github.com/sandeep2410/CarBrowser/releases))
 - **CI Builds:** Every push to `main` also uploads an APK artifact under [GitHub Actions](https://github.com/sandeep2410/CarBrowser/actions) (plus R8 `mapping.txt` archived on release tags)
 - **Privacy Policy:** See [PRIVACY.md](PRIVACY.md) for exact data handling, network requests, and user deletion controls.
 
@@ -69,8 +69,9 @@ No browser or client app can guarantee it is 100% unhackable (especially on a ro
 
 ## Note on Launcher Categories
 
-Head-unit projection platforms do not allow general web browsers directly. On Android 15+ devices with Developer Mode **Unknown Sources** enabled, the host only lists a sideloaded non-template `Activity` when the `MAIN` launcher filter includes `CAR_LAUNCHER`, `androidx.car.app.category.NAVIGATION`, and `android.intent.category.APP_MAPS` alongside `automotive_app_desc.xml`.
+Head-unit projection platforms do not allow general web browsers directly. On Android 15+ devices with Developer Mode **Unknown Sources** enabled, the host only displays a sideloaded non-template `Activity` on the car app grid when `<application>` sets `android:appCategory="game"` (Games is currently the only parked Activity category exposed on Android Auto) and the `MAIN` launcher filter includes `CAR_LAUNCHER`, `androidx.car.app.category.NAVIGATION`, and `android.intent.category.APP_MAPS` alongside `automotive_app_desc.xml`.
 
+- **Sideload-Only Notice:** `android:appCategory="game"` and the car launcher categories are strictly for personal parked sideloading (matching `kododake/AABrowser`). Remove them before any Google Play Store submission.
 - **No Maps Link Hijacking:** `ACTION_VIEW` only handles `http://` and `https://` URLs — never `geo:` or navigation links.
 - **No Driving Bypass:** Driving-restriction overlays are enforced at the system level by the host, not inside apps. Removing those launcher categories does **not** unlock video while driving; it only prevents the browser UI from launching on the display.
 
@@ -82,9 +83,10 @@ Head-unit projection platforms do not allow general web browsers directly. On An
 4. Set **Application mode** to **Developer** and enable **Unknown sources**.
 5. Open **Customize launcher** and ensure **Car Browser** is checked.
 
-**Checked in Customize launcher but missing on the car screen?**
+**Checked in Customize launcher but missing or failing to launch on the car screen?**
 - **Android 15+ required:** Car Browser installs on Android 10+, but Activity-based projection on Android Auto requires **Android 15+**.
 - **Refresh Android Auto:** Force stop **Android Auto** → **Storage → Clear cache** (not Clear storage) → restart your phone → reconnect in **Park** with the parking brake engaged.
+- **Launch tip (from `kododake/AABrowser`):** If it appears but fails to launch, open a non-Google Maps navigation app (like **Waze**) first, then tap **Car Browser**.
 - **Unrestricted battery:** Set **Settings → Apps → Car Browser → Battery → Unrestricted**, and open Car Browser once on the phone so it isn't put to sleep.
 - **Touchscreen requirement:** Head units that do not report touch input (e.g., rotary-dial-only displays) may still hide Activity-based sideloaded apps even with `required="false"` declared.
 - **Upgrading CI-signed builds:** If no custom `RELEASE_STORE_*` keystore is configured, each GitHub Actions runner signs with a fresh debug key — uninstall the previous APK before installing a newer release.
@@ -99,7 +101,7 @@ gradle assembleRelease     # Build R8-shrunk release APK
 gradle lintDebug           # Run Android Lint checks
 ```
 
-APK output: `app/build/outputs/apk/release/app-release.apk` (~2.2 MB, R8-shrunk; published in CI/Releases as `CarBrowser-1.3.1.apk`).
+APK output: `app/build/outputs/apk/release/app-release.apk` (~2.2 MB, R8-shrunk; published in CI/Releases as `CarBrowser-1.3.2.apk`).
 
 To sign releases with your own keystore, export `RELEASE_STORE_FILE`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS`, and `RELEASE_KEY_PASSWORD` before running `assembleRelease` (otherwise Gradle falls back to the debug keystore so local/CI builds remain installable).
 

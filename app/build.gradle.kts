@@ -12,8 +12,8 @@ android {
         applicationId = "com.carbrowser.app"
         minSdk = 29
         targetSdk = 35
-        versionCode = 5
-        versionName = "1.3.1"
+        versionCode = 6
+        versionName = "1.3.2"
 
         // Keep only packaged English strings to reduce resources.arsc size
         resourceConfigurations += listOf("en")

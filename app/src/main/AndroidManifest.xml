@@ -27,11 +27,15 @@
         Intentional lint suppression: automotive_app_desc.xml uses name="media" only for
         sideloaded head-unit activity visibility (same approach as kododake/AABrowser).
         Adding a MediaBrowserService would force the template UI instead of the browser.
-        Note: For a Google Play Store build, remove CAR_LAUNCHER/NAVIGATION/APP_MAPS and automotive_app_desc.
+        Note: android:appCategory="game" is required for Android Auto 15+ parked-app
+        launcher visibility on the car screen (matching kododake/AABrowser).
+        For a Google Play Store build, remove appCategory="game", CAR_LAUNCHER,
+        NAVIGATION, APP_MAPS, and automotive_app_desc.
     -->
     <application
         android:name=".CarBrowserApp"
         android:allowBackup="false"
+        android:appCategory="game"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:hardwareAccelerated="true"
         android:icon="@mipmap/ic_launcher"
@@ -57,12 +61,14 @@
             android:name=".MainActivity"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|uiMode|layoutDirection|locale"
             android:exported="true"
+            android:label="@string/app_name"
             android:launchMode="singleTop"
             android:resizeableActivity="true"
             android:theme="@style/Theme.CarBrowser">
 
             <!--
                 Parked-use head-unit launcher visibility (sideload builds with Unknown Sources enabled).
+                Matches kododake/AABrowser's MAIN launcher categories (without APP_BROWSER).
                 Intentionally does NOT set distractionOptimized="true", does NOT handle geo:/maps links,
                 and does NOT attempt to bypass host-enforced driving restrictions.
             -->
@@ -71,7 +77,6 @@
                 <category android:name="android.intent.category.LAUNCHER" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.CAR_LAUNCHER" />
-                <category android:name="android.intent.category.APP_BROWSER" />
                 <category android:name="androidx.car.app.category.NAVIGATION" />
                 <category android:name="android.intent.category.APP_MAPS" />
             </intent-filter>
